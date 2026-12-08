@@ -91,24 +91,154 @@ def bootstrap_database() -> bool:
 
 bootstrap_database()
 
-# Clean Navy / Blue / Purple SaaS styling
+# Navy / Sky-Blue / Purple SaaS styling matching Flask static/css/style.css
 st.markdown(
     """
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
     <style>
-      .sb-hero {
-        background: linear-gradient(120deg, #0b132b 0%, #142142 58%, #312e81 100%);
-        color: #ffffff;
-        padding: 1.5rem 1.75rem;
+      html, body, [class*="css"] {
+        font-family: "Inter", system-ui, -apple-system, sans-serif;
+      }
+      h1, h2, h3, h4, h5, h6 {
+        font-family: "Plus Jakarta Sans", "Inter", sans-serif !important;
+        letter-spacing: -0.02em;
+      }
+      [data-testid="stAppViewContainer"] {
+        background-color: #f8fafc;
+      }
+      [data-testid="stHeader"] {
+        background: rgba(248, 250, 252, 0.85);
+        backdrop-filter: blur(8px);
+      }
+
+      /* Dark Navy Sidebar matching Flask .app-sidebar */
+      [data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #070d1f 0%, #0b132b 60%, #142142 100%) !important;
+        border-right: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      [data-testid="stSidebar"] * {
+        color: rgba(255, 255, 255, 0.9) !important;
+      }
+      [data-testid="stSidebar"] .stRadio > div[role="radiogroup"] > label {
+        padding: 0.45rem 0.75rem;
+        border-radius: 10px;
+        margin-bottom: 0.2rem;
+        transition: all 0.2s ease;
+      }
+      [data-testid="stSidebar"] .stRadio > div[role="radiogroup"] > label:hover {
+        background: rgba(255, 255, 255, 0.08);
+      }
+      [data-testid="stSidebar"] .stRadio > div[role="radiogroup"] > label[data-checked="true"],
+      [data-testid="stSidebar"] .stRadio > div[role="radiogroup"] > label:has(input:checked) {
+        background: linear-gradient(90deg, rgba(56, 189, 248, 0.22), rgba(124, 58, 237, 0.32));
+        border: 1px solid rgba(56, 189, 248, 0.4);
+      }
+      [data-testid="stSidebar"] button {
+        background: rgba(255, 255, 255, 0.08) !important;
+        border: 1px solid rgba(56, 189, 248, 0.35) !important;
+        color: #ffffff !important;
+        border-radius: 10px !important;
+      }
+      [data-testid="stSidebar"] button:hover {
+        background: rgba(56, 189, 248, 0.2) !important;
+      }
+
+      /* Signature Primary Gradient Buttons (.btn-ai-primary) */
+      button[kind="primary"], [data-testid="stFormSubmitButton"] button[kind="primary"] {
+        background: linear-gradient(135deg, #0ea5e9, #7c3aed) !important;
+        border: none !important;
+        color: #ffffff !important;
+        border-radius: 11px !important;
+        font-weight: 600 !important;
+        box-shadow: 0 6px 16px rgba(124, 58, 237, 0.24) !important;
+        transition: transform 0.15s ease, box-shadow 0.15s ease !important;
+      }
+      button[kind="primary"]:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 8px 20px rgba(124, 58, 237, 0.32) !important;
+      }
+      button[kind="secondary"] {
+        border-radius: 11px !important;
+        border: 1px solid #cbd5e1 !important;
+        background: #ffffff !important;
+        color: #0b132b !important;
+        font-weight: 600 !important;
+      }
+
+      /* KPI Metric Cards */
+      [data-testid="stMetric"] {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
         border-radius: 16px;
+        padding: 1rem 1.15rem;
+        box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+      }
+      [data-testid="stMetricLabel"] {
+        color: #64748b !important;
+        font-weight: 600 !important;
+      }
+      [data-testid="stMetricValue"] {
+        color: #0b132b !important;
+        font-weight: 800 !important;
+      }
+
+      /* SaaS Hero, Cards & Journey Stepper */
+      .sb-hero {
+        background: radial-gradient(circle at 18% 20%, rgba(56, 189, 248, 0.22), transparent 45%),
+                    radial-gradient(circle at 82% 15%, rgba(124, 58, 237, 0.30), transparent 48%),
+                    linear-gradient(125deg, #070d1f 0%, #0b132b 55%, #1e2f5c 100%);
+        color: #ffffff;
+        padding: 1.65rem 1.85rem;
+        border-radius: 18px;
         margin-bottom: 1.25rem;
+        box-shadow: 0 10px 28px rgba(11, 19, 43, 0.16);
+      }
+      .sb-brand-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        margin-bottom: 0.75rem;
+      }
+      .sb-brand-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        background: linear-gradient(135deg, #38bdf8, #7c3aed);
+        display: inline-grid;
+        place-items: center;
+        color: #fff;
+        font-size: 1.1rem;
+        box-shadow: 0 6px 16px rgba(124, 58, 237, 0.35);
+      }
+      .sb-stepper {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-bottom: 1.1rem;
+      }
+      .sb-step {
+        padding: 0.42rem 0.85rem;
+        border-radius: 999px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        color: #475569;
+      }
+      .sb-step.active {
+        background: linear-gradient(135deg, #0ea5e9, #7c3aed);
+        border-color: transparent;
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(124, 58, 237, 0.22);
       }
       .sb-card {
         background: #ffffff;
         border: 1px solid #e2e8f0;
-        border-radius: 14px;
-        padding: 1.1rem 1.25rem;
+        border-radius: 16px;
+        padding: 1.15rem 1.3rem;
         margin-bottom: 0.9rem;
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+        box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
       }
       .sb-pill {
         display: inline-block;
@@ -285,7 +415,18 @@ def render_student_portal() -> None:
         return
 
     with st.sidebar:
-        st.markdown("### 🧭 SkillBridge AI")
+        st.markdown(
+            """
+            <div class="sb-brand-badge">
+              <div class="sb-brand-icon"><i class="bi bi-compass-fill"></i></div>
+              <div>
+                <div style="font-weight:800; font-size:1.05rem; line-height:1.1;">SkillBridge AI</div>
+                <div style="font-size:0.72rem; color:#38bdf8;">Career Readiness Engine</div>
+              </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
         st.caption(f"**{user['name']}**\n\n{user['branch']} • Sem {user.get('current_semester') or 6}")
         page = st.radio(
             "Student Navigation",
@@ -316,6 +457,20 @@ def render_student_portal() -> None:
     active_branch = resolve_branch(user.get("branch")) or {"code": "CSE", "name": user.get("branch"), "short_label": "CSE"}
     assessment_analytics = get_user_assessment_analytics(user["id"])
     verified_count = sum(1 for s in skills if s.get("verified_by_assessment"))
+
+    # 5-Step Journey Stepper Pill Strip
+    step_groups = [
+        ("1. Profile & Skills", {"My Profile", "Resume & Skills"}),
+        ("2. Verify Skills", {"Skill Assessments"}),
+        ("3. Skill Gap", {"Skill Gap Analysis"}),
+        ("4. Projects", {"Project Picks", "My Projects"}),
+        ("5. Roadmap & Resources", {"Learning Roadmap", "Learning Resources"}),
+    ]
+    step_html = "".join(
+        f'<span class="sb-step {"active" if page in pages else ""}">{label}</span>'
+        for label, pages in step_groups
+    )
+    st.markdown(f'<div class="sb-stepper">{step_html}</div>', unsafe_allow_html=True)
 
     if page == "Dashboard":
         st.markdown(
@@ -741,7 +896,18 @@ def render_student_portal() -> None:
 def render_hr_portal() -> None:
     prof = st.session_state.get("hr_profile") or {"name": "HR Recruiter", "company": "Hiring Partner", "email": "hr@skillbridge.ai"}
     with st.sidebar:
-        st.markdown("### 🏢 SkillBridge HR Portal")
+        st.markdown(
+            """
+            <div class="sb-brand-badge">
+              <div class="sb-brand-icon"><i class="bi bi-building-check"></i></div>
+              <div>
+                <div style="font-weight:800; font-size:1.05rem; line-height:1.1;">SkillBridge AI</div>
+                <div style="font-size:0.72rem; color:#38bdf8;">Recruiter Portal</div>
+              </div>
+            </div>
+            """,
+            unsafe_allow_html=True,
+        )
         st.caption(f"**{prof.get('name')}**\n\n{prof.get('company')} • {prof.get('email')}")
         hr_page = st.radio(
             "HR Recruiter Menu",
