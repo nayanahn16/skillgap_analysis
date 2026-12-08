@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% block title %}{{ result.topic_title }} Result — SkillBridge AI{% endblock %}
+{% block page_heading %}Assessment Result &amp; Explanation Review{% endblock %}
+{% block page_subheading %}{{ result.topic_title }} ({{ result.difficulty }}) • Completed on {{ result.completed_at }}{% endblock %}
+
+{% block content %}
+<!-- Top Result Banner & Proficiency -->
+<div class="saas-card p-4 mb-4">
+  <div class="row align-items-center g-4">
+    <div class="col-lg-8">
+      <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+        <span class="badge bg-soft-purple px-3 py-2">{{ result.topic_title }} • {{ result.difficulty }}</span>
+        <span class="readiness-pill {% if result.score_percentage >= 90 %}bg-soft-green{% elif result.score_percentage >= 70 %}bg-soft-blue{% elif result.score_percentage >= 40 %}bg-soft-yellow{% else %}bg-soft-red{% endif %}">
+          <i class="bi bi-award-fill"></i> {{ result.proficiency_level }} ({{ result.score_percentage }}%)
+        </span>
+        {% if result.improvement_delta is not none %}
+          <span class="badge {% if result.improvement_delta >= 0 %}text-bg-success{% else %}text-bg-warning{% endif %} px-3 py-2">
+            {% if result.improvement_delta >= 0 %}+{% endif %}{{ result.improvement_delta }}% vs previous attempt ({{ result.previous_score }}%)
+          </span>
+        {% endif %}
+      </div>
+
+      <h3 class="fw-bold mb-2">Final Score: {{ result.score_percentage }}% ({{ result.proficiency_level }})</h3>
+      <p class="small text-muted mb-3">
+        {% if result.score_percentage >= 40 %}
+          <i class="bi bi-patch-check-fill text-success me-1"></i>
+          Your skill <strong>{{ result.mapped_skill_name }}</strong> is now <strong>Verified via Assessment</strong> ({{ result.proficiency_level }}) in your Student Profile, Dashboard, and Skill Gap Report.
+        {% else %}
+          <i class="bi bi-exclamation-triangle-fill text-warning me-1"></i>
+          A knowledge gap was identified in <strong>{{ result.mapped_skill_name }}</strong> (score below 40%). Review the explanations below and recommended courses before retaking.
+        {% endif %}
+      </p>
+
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('assessments_home') }}" class="btn btn-ai-primary btn-sm">
+          <i class="bi bi-arrow-repeat me-1"></i> Take Another Assessment
+        </a>
+        <a href="{{ url_for('assessment_history') }}" class="btn btn-navy btn-sm">
+          <i class="bi bi-clock-history me-1"></i> Assessment History
+        </a>
+        <a href="{{ url_for('analysis_results') }}" class="btn btn-outline-secondary btn-sm">
+          <i class="bi bi-diagram-3 me-1"></i> View Updated Skill Gap
+        </a>
+      </div>
+    </div>
+
+    <!-- KPI Grid -->
+    <div class="col-lg-4">
+      <div class="row g-2 text-center">
+        <div class="col-6">
+          <div class="p-3 rounded-3 bg-light border">
+            <div class="fs-4 fw-bold">{{ result.total_questions }}</div>
+            <div class="small text-muted">Total Questions</div>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="p-3 rounded-3 bg-light border">
+            <div class="fs-4 fw-bold text-primary">{{ result.time_taken_formatted }}</div>
+            <div class="small text-muted">Time Taken</div>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="p-3 rounded-3 border" style="background: #ecfdf5; border-color: #6ee7b7 !important;">
+            <div class="fs-4 fw-bold text-success">{{ result.correct_count }}</div>
+            <div class="small fw-semibold text-success">Correct</div>
+          </div>
+        </div>
+        <div class="col-6">
+          <div class="p-3 rounded-3 border" style="background: #fef2f2; border-color: #fca5a5 !important;">
+            <div class="fs-4 fw-bold text-danger">{{ result.incorrect_count }}</div>
+            <div class="small fw-semibold text-danger">Incorrect</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Proficiency Scale Guide -->
+<div class="saas-card p-3 mb-4">
+  <div class="row g-2 text-center small">
+    {% for label, rng, active_cond, cls in [
+      ('Beginner', '0–39%', result.score_percentage < 40, 'bg-soft-red border-danger'),
+      ('Intermediate', '40–69%', result.score_percentage >= 40 and result.score_percentage < 70, 'bg-soft-yellow border-warning'),
+      ('Advanced', '70–89%', result.score_percentage >= 70 and result.score_percentage < 90, 'bg-soft-blue border-info'),
+      ('Excellent', '90–100%', result.score_percentage >= 90, 'bg-soft-green border-success')
+    ] %}
+    <div class="col-6 col-md-3">
+      <div class="p-2 rounded-3 border {% if active_cond %}{{ cls }} border-2 fw-bold{% else %}bg-light text-muted{% endif %}">
+        {{ label }} ({{ rng }})
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="saas-card p-4 h-100">
+      <h6 class="fw-bold mb-3">Attempt Accuracy Breakdown</h6>
+      <div style="height: 220px;">
+        <canvas id="resultAccuracyDoughnut"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="saas-card p-4 h-100">
+      <h6 class="fw-bold mb-3">Topic-Wise Performance Across Your Assessments</h6>
+      <div style="height: 220px;">
+        <canvas id="resultTopicBar"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Question-by-Question Explanations -->
+<div class="saas-card p-4">
+  <h5 class="fw-bold mb-3"><i class="bi bi-card-checklist text-primary me-2"></i>Question-by-Question Review &amp; Explanations</h5>
+  <div class="d-flex flex-column gap-3">
+    {% for q in result.review_items %}
+    <div class="p-3 rounded-3 border {% if q.is_correct %}border-success bg-light{% else %}border-danger bg-light{% endif %}">
+      <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+        <div class="fw-bold">Q{{ q.number }}. {{ q.question_text }}</div>
+        {% if q.is_correct %}
+          <span class="badge text-bg-success flex-shrink-0"><i class="bi bi-check2 me-1"></i>Correct</span>
+        {% else %}
+          <span class="badge text-bg-danger flex-shrink-0"><i class="bi bi-x me-1"></i>Incorrect</span>
+        {% endif %}
+      </div>
+
+      <div class="small mb-2">
+        <div>
+          <strong>Your Answer:</strong>
+          <span class="{% if q.is_correct %}text-success fw-semibold{% else %}text-danger fw-semibold{% endif %}">
+            {% if q.selected_option %}{{ q.selected_option }} — {{ q.selected_text }}{% else %}Not Answered{% endif %}
+          </span>
+        </div>
+        {% if not q.is_correct %}
+        <div>
+          <strong>Correct Answer:</strong>
+          <span class="text-success fw-semibold">{{ q.correct_option }} — {{ q.correct_text }}</span>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="p-2 px-3 rounded bg-white border small text-muted">
+        <i class="bi bi-info-circle text-primary me-1"></i> <strong>Explanation:</strong> {{ q.explanation }}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  new Chart(document.getElementById("resultAccuracyDoughnut"), {
+    type: "doughnut",
+    data: {
+      labels: ["Correct", "Incorrect"],
+      datasets: [{
+        data: [{{ result.correct_count }}, {{ result.incorrect_count }}],
+        backgroundColor: ["#10B981", "#EF4444"],
+        borderWidth: 0
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, cutout: "66%", plugins: { legend: { position: "bottom" } } }
+  });
+
+  new Chart(document.getElementById("resultTopicBar"), {
+    type: "bar",
+    data: {
+      labels: {{ analytics.chart_labels | tojson }},
+      datasets: [{
+        label: "Score %",
+        data: {{ analytics.chart_scores | tojson }},
+        backgroundColor: "#0EA5E9",
+        borderRadius: 8
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + "%" } } },
+      plugins: { legend: { display: false } }
+    }
+  });
+</script>
+{% endblock %}

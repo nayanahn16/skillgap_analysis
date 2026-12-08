@@ -1,0 +1,360 @@
+{% extends "base.html" %}
+{% block title %}Student Profile &amp; Career Path — SkillBridge AI{% endblock %}
+{% block page_heading %}Smart Student Profile &amp; Career Path{% endblock %}
+{% block page_subheading %}Manage your academic details, engineering branch, skills, career interests, and target career path{% endblock %}
+
+{% block content %}
+<!-- Profile Completion Banner -->
+<div class="saas-card p-4 mb-4">
+  <div class="row align-items-center g-3">
+    <div class="col-md-7">
+      <div class="d-flex align-items-center gap-2 mb-1">
+        <span class="badge bg-soft-purple px-3 py-1">Phase 1 • Student Profile</span>
+        <span class="small text-muted">{{ active_branch.name if active_branch else user.branch }}</span>
+      </div>
+      <h4 class="fw-bold mb-1">{{ user.name }}</h4>
+      <div class="small text-muted">
+        {% if profile_completion.missing_fields %}
+          Remaining to reach 100%: <strong>{{ profile_completion.missing_fields | join(', ') }}</strong>
+        {% else %}
+          Your student profile is 100% complete and synced with your dashboard!
+        {% endif %}
+      </div>
+    </div>
+    <div class="col-md-5">
+      <div class="d-flex justify-content-between small fw-bold mb-1">
+        <span>Profile Completion ({{ profile_completion.completed_count }}/{{ profile_completion.total_count }})</span>
+        <span class="text-primary">{{ profile_completion.percentage }}%</span>
+      </div>
+      <div class="progress" style="height: 12px;">
+        <div class="progress-bar" role="progressbar"
+             style="width: {{ profile_completion.percentage }}%; background: linear-gradient(90deg, #0ea5e9, #7c3aed);"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Left: Full Profile & Career Path Form -->
+  <div class="col-lg-7">
+    <form method="POST" action="{{ url_for('student_profile') }}" class="saas-card p-4" data-loading-text="Saving profile...">
+      <h5 class="fw-bold mb-3"><i class="bi bi-person-vcard text-primary me-2"></i>Academic &amp; Career Details</h5>
+
+      <div class="row g-3 mb-3">
+        <div class="col-md-6">
+          <label class="form-label fw-semibold small">Full Name <span class="text-danger">*</span></label>
+          <input type="text" name="name" class="form-control" value="{{ user.name }}" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label fw-semibold small">Email Address <span class="text-danger">*</span></label>
+          <input type="email" name="email" class="form-control" value="{{ user.email }}" required>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label fw-semibold small">Engineering College / University</label>
+        <input type="text" name="college" class="form-control" value="{{ user.college or '' }}" placeholder="e.g., National Institute of Engineering">
+      </div>
+
+      <div class="row g-3 mb-4">
+        <div class="col-md-6">
+          <label class="form-label fw-semibold small">Engineering Branch <span class="text-danger">*</span></label>
+          <select name="branch" id="profileBranchSelect" class="form-select" required>
+            {% for b in branches %}
+            <option value="{{ b.name }}" data-branch-code="{{ b.code }}" {% if active_branch and b.code == active_branch.code %}selected{% endif %}>
+              {{ b.name }}
+            </option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3 col-6">
+          <label class="form-label fw-semibold small">Current Semester</label>
+          <select name="current_semester" class="form-select">
+            {% for sem in range(1, 9) %}
+            <option value="{{ sem }}" {% if (user.current_semester or 6) == sem %}selected{% endif %}>Semester {{ sem }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3 col-6">
+          <label class="form-label fw-semibold small">Graduation Year</label>
+          <input type="number" name="graduation_year" class="form-control" value="{{ user.graduation_year or 2026 }}" min="2020" max="2034">
+        </div>
+      </div>
+
+      <!-- Career Interests -->
+      <div class="mb-4">
+        <label class="form-label fw-semibold small d-block mb-2">Career Interests</label>
+        <div class="row g-2 mb-2">
+          {% for interest in career_interest_options %}
+          <div class="col-sm-6">
+            <label class="d-flex align-items-center gap-2 p-2 rounded-3 border bg-light small" style="cursor: pointer;">
+              <input class="form-check-input mt-0" type="checkbox" name="career_interests" value="{{ interest }}"
+                     {% if interest in selected_interests %}checked{% endif %}>
+              <span>{{ interest }}</span>
+            </label>
+          </div>
+          {% endfor %}
+        </div>
+        <input type="text" name="custom_career_interest" class="form-control form-control-sm"
+               value="{{ custom_interests_text }}"
+               placeholder="Other career interests (comma-separated, e.g., Robotics, FinTech)">
+      </div>
+
+      <!-- Branch-Relevant Career Path Selection -->
+      <div class="mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <label class="form-label fw-semibold small mb-0">
+            <i class="bi bi-signpost-2 text-primary me-1"></i> Branch-Recommended Career Path
+          </label>
+          <span class="badge bg-soft-blue" id="branchPathLabel">{{ active_branch.short_label if active_branch else 'CSE' }} Paths</span>
+        </div>
+        <div id="branchCareerPathCards" class="row g-2 mb-3">
+          <!-- Populated cleanly via JS from branch_paths_map -->
+        </div>
+
+        <label class="form-label fw-semibold small">
+          Or Explore Any Other Career Path Regardless of Branch
+        </label>
+        <select name="explore_role_id" id="exploreRoleSelect" class="form-select">
+          <option value="">-- Use Selected Branch Career Path Above --</option>
+          {% for role in all_roles %}
+          <option value="{{ role.id }}" {% if target_role and role.id == target_role.id %}data-current-target="1"{% endif %}>
+            {{ role.title }} ({{ role.category }})
+          </option>
+          {% endfor %}
+        </select>
+        <div class="form-text small">Students from any branch can explore software, AI, or core engineering roles freely.</div>
+      </div>
+
+      <!-- Quick Add Technical Skills inside Profile Form -->
+      <div class="mb-4">
+        <label class="form-label fw-semibold small">Add Additional Technical Skills (comma-separated)</label>
+        <input type="text" name="technical_skills_input" list="profileKnownSkills" class="form-control"
+               placeholder="e.g., Python, Embedded C, AutoCAD, SolidWorks, SQL">
+        <datalist id="profileKnownSkills">
+          {% for ks in known_skills %}
+          <option value="{{ ks.name }}">{{ ks.category }}</option>
+          {% endfor %}
+        </datalist>
+      </div>
+
+      <div class="d-flex flex-wrap gap-2">
+        <button type="submit" name="after_save" value="dashboard" class="btn btn-ai-primary">
+          <i class="bi bi-check2-circle me-1"></i> Save Profile &amp; View Dashboard
+        </button>
+        <button type="submit" name="after_save" value="stay" class="btn btn-navy">
+          Save &amp; Continue Editing
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Right: Current Technical Skills + Branch-Based 5-Category Skill Database -->
+  <div class="col-lg-5">
+    <!-- Current Skills -->
+    <div class="saas-card p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h6 class="fw-bold mb-0">Current Technical &amp; Soft Skills ({{ skills|length }})</h6>
+          <small class="text-muted">Synced with Resume Upload &amp; Skill Gap Engine</small>
+        </div>
+        <a href="{{ url_for('upload_resume') }}" class="btn btn-sm btn-outline-primary">Upload Resume</a>
+      </div>
+
+      <form method="POST" action="{{ url_for('add_skill_form') }}" class="input-group input-group-sm mb-3">
+        <input type="text" name="skill_name" list="profileKnownSkills" class="form-control" placeholder="Quick add skill..." required>
+        <button class="btn btn-navy" type="submit"><i class="bi bi-plus-lg"></i> Add</button>
+      </form>
+
+      {% if skills %}
+      <div class="d-flex flex-wrap gap-2">
+        {% for s in skills %}
+        <form method="POST" action="{{ url_for('remove_skill_form') }}" class="d-inline">
+          <input type="hidden" name="skill_name" value="{{ s.skill_name }}">
+          <span class="skill-chip {% if s.verified_by_assessment %}skill-chip-matched{% else %}skill-chip-neutral{% endif %}" title="{{ s.evidence or s.category }}">
+            <span>{{ s.skill_name }}</span>
+            {% if s.verified_by_assessment %}
+            <span class="badge text-bg-success" style="font-size: 0.62rem;">Verified {{ s.proficiency_level }}</span>
+            {% elif s.source == 'manual' %}
+            <span class="badge bg-secondary bg-opacity-25 text-dark" style="font-size: 0.62rem;">Self-Reported</span>
+            {% else %}
+            <span class="badge bg-primary bg-opacity-25 text-primary" style="font-size: 0.62rem;">Resume</span>
+            {% endif %}
+            <button type="submit" class="skill-remove-btn" title="Remove {{ s.skill_name }}">&times;</button>
+          </span>
+        </form>
+        {% endfor %}
+      </div>
+      <div class="mt-3 pt-2 border-top d-flex justify-content-between align-items-center small">
+        <span class="text-muted">Verify your skills with timed branch quizzes</span>
+        <a href="{{ url_for('assessments_home') }}" class="fw-semibold text-decoration-none">Open Assessments &rarr;</a>
+      </div>
+      {% else %}
+      <div class="alert alert-light border small text-muted mb-0">
+        No skills added yet. Add skills above, click branch skills below, or upload a PDF/DOCX resume.
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Branch-Based Skill Database Preview -->
+    <div class="saas-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0"><i class="bi bi-diagram-2 text-primary me-1"></i> Curated Branch Skills</h6>
+        <span class="badge bg-soft-purple" id="branchSkillsBadge">{{ active_branch.short_label if active_branch else 'CSE' }}</span>
+      </div>
+      <p class="small text-muted mb-3">
+        Curated skills for your branch across 5 categories. Click any missing skill to add it to your profile.
+      </p>
+      <div id="branchSkillsContainer">
+        <!-- Populated dynamically via JS for instant branch switching -->
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const branchPathsMap = {{ branch_paths_map | tojson }};
+  const branchSkillsMap = {{ branch_skills_map | tojson }};
+  const userSkillsLower = new Set({{ user_skill_names | list | tojson }});
+  const currentTargetRoleId = {{ (target_role.id if target_role else None) | tojson }};
+  const currentPreferredPath = {{ (user.preferred_career_path or '') | tojson }};
+
+  const branchSelect = document.getElementById("profileBranchSelect");
+  const pathCardsContainer = document.getElementById("branchCareerPathCards");
+  const branchPathLabel = document.getElementById("branchPathLabel");
+  const branchSkillsBadge = document.getElementById("branchSkillsBadge");
+  const branchSkillsContainer = document.getElementById("branchSkillsContainer");
+  const exploreRoleSelect = document.getElementById("exploreRoleSelect");
+
+  function getSelectedBranchCode() {
+    const opt = branchSelect.options[branchSelect.selectedIndex];
+    return opt ? (opt.dataset.branchCode || "CSE") : "CSE";
+  }
+
+  function renderBranchCareerPaths(branchCode, shortLabel) {
+    const paths = branchPathsMap[branchCode] || [];
+    branchPathLabel.textContent = `${shortLabel} Paths`;
+    pathCardsContainer.innerHTML = "";
+
+    let matchedBranchPath = false;
+    paths.forEach((p, idx) => {
+      const isChecked =
+        (currentTargetRoleId && p.role_id === currentTargetRoleId) ||
+        (!currentTargetRoleId && currentPreferredPath && p.career_title.toLowerCase() === currentPreferredPath.toLowerCase()) ||
+        (!currentTargetRoleId && !currentPreferredPath && idx === 0);
+
+      if (isChecked) matchedBranchPath = true;
+
+      const col = document.createElement("div");
+      col.className = "col-md-6";
+      col.innerHTML = `
+        <label class="role-select-card p-3 h-100 d-block ${isChecked ? "selected" : ""}" style="cursor:pointer;">
+          <div class="d-flex align-items-start gap-2">
+            <input class="form-check-input mt-1 branch-role-radio" type="radio" name="preferred_role_id"
+                   value="${p.role_id || ""}" ${isChecked ? "checked" : ""}>
+            <div>
+              <div class="fw-bold small">${p.career_title}</div>
+              <div class="text-muted" style="font-size: 0.76rem;">${p.description}</div>
+              ${p.skill_count ? `<span class="badge bg-light text-dark border mt-1">${p.skill_count} role skills</span>` : ""}
+            </div>
+          </div>
+        </label>
+      `;
+      pathCardsContainer.appendChild(col);
+    });
+
+    // If student previously selected a cross-branch role, keep exploreRoleSelect synced on initial load
+    if (!matchedBranchPath && currentTargetRoleId && exploreRoleSelect) {
+      exploreRoleSelect.value = String(currentTargetRoleId);
+    }
+
+    pathCardsContainer.querySelectorAll(".branch-role-radio").forEach((radio) => {
+      radio.addEventListener("change", () => {
+        pathCardsContainer.querySelectorAll(".role-select-card").forEach(c => c.classList.remove("selected"));
+        radio.closest(".role-select-card").classList.add("selected");
+        if (exploreRoleSelect) exploreRoleSelect.value = "";
+      });
+    });
+  }
+
+  function renderBranchSkills(branchCode, shortLabel) {
+    const grouped = branchSkillsMap[branchCode] || {};
+    branchSkillsBadge.textContent = shortLabel;
+    branchSkillsContainer.innerHTML = "";
+
+    const orderedCategories = [
+      "Fundamentals",
+      "Core Engineering Skills",
+      "Technical Tools",
+      "Advanced Skills",
+      "Soft Skills"
+    ];
+
+    orderedCategories.forEach((cat) => {
+      const items = grouped[cat] || [];
+      if (!items.length) return;
+
+      const section = document.createElement("div");
+      section.className = "mb-3";
+      const chipsHtml = items.map((sk) => {
+        const owned = userSkillsLower.has(sk.skill_name.toLowerCase());
+        if (owned) {
+          return `<span class="badge rounded-pill text-bg-success px-2 py-1" title="${sk.description}">
+                    <i class="bi bi-check2 me-1"></i>${sk.skill_name}
+                  </span>`;
+        }
+        return `<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-2 quick-add-branch-skill"
+                        style="font-size: 0.76rem;" data-skill="${sk.skill_name}" title="Click to add: ${sk.description}">
+                  + ${sk.skill_name}
+                </button>`;
+      }).join(" ");
+
+      section.innerHTML = `
+        <div class="small fw-bold text-uppercase text-muted mb-1" style="font-size: 0.7rem;">${cat}</div>
+        <div class="d-flex flex-wrap gap-1">${chipsHtml}</div>
+      `;
+      branchSkillsContainer.appendChild(section);
+    });
+
+    branchSkillsContainer.querySelectorAll(".quick-add-branch-skill").forEach((btn) => {
+      btn.addEventListener("click", async () => {
+        const skillName = btn.dataset.skill;
+        btn.disabled = true;
+        try {
+          const res = await fetch("/api/skills/add", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ skill_name: skillName })
+          });
+          if (res.ok) {
+            userSkillsLower.add(skillName.toLowerCase());
+            renderBranchSkills(branchCode, shortLabel);
+            window.showToast(`Added '${skillName}' to your profile skills!`, "success");
+          }
+        } catch (err) {
+          btn.disabled = false;
+          window.showToast("Failed to add skill.", "danger");
+        }
+      });
+    });
+  }
+
+  function updateBranchViews() {
+    const code = getSelectedBranchCode();
+    const label = branchSelect.options[branchSelect.selectedIndex]?.textContent.split("(")[0].trim() || code;
+    const shortLabel = code === "AI_DS" ? "AI & DS" : code;
+    renderBranchCareerPaths(code, shortLabel);
+    renderBranchSkills(code, shortLabel);
+  }
+
+  if (branchSelect) {
+    branchSelect.addEventListener("change", () => {
+      if (exploreRoleSelect) exploreRoleSelect.value = "";
+      updateBranchViews();
+    });
+    updateBranchViews();
+  }
+</script>
+{% endblock %}

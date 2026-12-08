@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}{{ project.title }} — SkillBridge AI{% endblock %}
+{% block page_heading %}Project Blueprint &amp; Skill Fit{% endblock %}
+{% block page_subheading %}{{ project.branch_name }} • {{ project.difficulty }} Level • {{ project.estimated_duration }}{% endblock %}
+
+{% block content %}
+<div class="mb-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+  <a href="{{ url_for('projects_catalog') }}" class="btn btn-sm btn-outline-secondary">
+    <i class="bi bi-arrow-left me-1"></i> Back to Project Recommendations
+  </a>
+  <div class="d-flex gap-2">
+    {% if project.is_saved %}
+    <a href="{{ url_for('my_projects') }}" class="btn btn-sm btn-success">
+      <i class="bi bi-check2-circle me-1"></i> Saved in My Projects ({{ project.saved_project.status }})
+    </a>
+    {% else %}
+    <form method="POST" action="{{ url_for('save_my_project') }}">
+      <input type="hidden" name="catalog_project_id" value="{{ project.id }}">
+      <input type="hidden" name="next" value="{{ request.path }}">
+      <button type="submit" class="btn btn-sm btn-ai-primary">
+        <i class="bi bi-bookmark-plus me-1"></i> Save to My Projects
+      </button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<!-- Project Hero Card -->
+<div class="saas-card p-4 mb-4">
+  <div class="d-flex flex-wrap gap-2 mb-2">
+    <span class="badge bg-soft-purple px-3 py-1">{{ project.branch_name }}</span>
+    <span class="badge {% if project.difficulty == 'Beginner' %}bg-soft-green{% elif project.difficulty == 'Intermediate' %}bg-soft-yellow{% else %}bg-soft-red{% endif %} px-3 py-1">
+      {{ project.difficulty }}
+    </span>
+    <span class="badge bg-soft-blue px-3 py-1"><i class="bi bi-clock me-1"></i> {{ project.estimated_duration }}</span>
+    <span class="badge bg-primary text-white px-3 py-1">Personal Match Score: {{ project.match_score }}</span>
+  </div>
+  <h3 class="fw-bold mb-2">{{ project.title }}</h3>
+  <p class="text-muted mb-3">{{ project.short_description }}</p>
+
+  <!-- Transparent Recommendation Reasoning -->
+  <div class="p-3 rounded-3 bg-light border">
+    <div class="fw-bold small text-primary mb-2">
+      <i class="bi bi-lightbulb-fill me-1"></i> Why This Project Is Recommended For You ({{ user.name }})
+    </div>
+    <ul class="mb-0 small">
+      {% for r in project.recommendation_reasons %}
+      <li>{{ r }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <!-- Skills & Tools -->
+  <div class="col-lg-5">
+    <div class="saas-card p-4 h-100">
+      <h5 class="fw-bold mb-3"><i class="bi bi-tools text-primary me-1"></i> Skills &amp; Tech Stack</h5>
+
+      <div class="mb-3">
+        <div class="small fw-semibold text-muted mb-2">Required Prerequisites</div>
+        <div class="d-flex flex-wrap gap-2">
+          {% for sk in project.required_skills %}
+            {% if sk in project.matched_skills %}
+            <span class="badge text-bg-success px-3 py-2"><i class="bi bi-check-circle me-1"></i>{{ sk }} (You have this)</span>
+            {% else %}
+            <span class="badge bg-soft-yellow border px-3 py-2">{{ sk }} (Learn first)</span>
+            {% endif %}
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <div class="small fw-semibold text-muted mb-2">Skills You Will Gain</div>
+        <div class="d-flex flex-wrap gap-2">
+          {% for sk in project.gained_skills %}
+          <span class="badge bg-soft-blue px-3 py-2">+ {{ sk }}</span>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <div class="small fw-semibold text-muted mb-2">Recommended Tools &amp; Libraries</div>
+        <div class="d-flex flex-wrap gap-2">
+          {% for tl in project.tools %}
+          <span class="badge bg-light text-dark border px-3 py-2">{{ tl }}</span>
+          {% endfor %}
+        </div>
+      </div>
+
+      {% if project.career_tags %}
+      <div>
+        <div class="small fw-semibold text-muted mb-2">Target Career Roles</div>
+        <div class="d-flex flex-wrap gap-2">
+          {% for ct in project.career_tags %}
+          <span class="badge bg-soft-purple px-3 py-2">{{ ct }}</span>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Implementation Steps & Expected Outcome -->
+  <div class="col-lg-7">
+    <div class="saas-card p-4 h-100 d-flex flex-column justify-content-between">
+      <div>
+        <h5 class="fw-bold mb-3"><i class="bi bi-list-check text-success me-1"></i> Step-by-Step Implementation Plan</h5>
+        <div class="list-group list-group-flush mb-4">
+          {% for step in project.implementation_steps %}
+          <div class="list-group-item px-0 py-3 d-flex align-items-start gap-3">
+            <span class="badge rounded-circle bg-primary text-white d-flex align-items-center justify-content-center flex-shrink-0" style="width: 28px; height: 28px;">
+              {{ loop.index }}
+            </span>
+            <div class="small fw-medium">{{ step }}</div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="p-3 rounded-3 bg-soft-green border border-success border-opacity-25">
+        <div class="fw-bold small text-success mb-1"><i class="bi bi-trophy-fill me-1"></i> Expected Portfolio Outcome</div>
+        <div class="small">{{ project.expected_outcome }}</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Related Learning Resources -->
+{% if project.related_resources %}
+<div class="saas-card p-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h5 class="fw-bold mb-0"><i class="bi bi-collection-play text-primary me-1"></i> Recommended Learning Resources for This Project</h5>
+      <small class="text-muted">Matched to {{ project.branch_short }} and project technologies</small>
+    </div>
+    <a href="{{ url_for('learning_resources_page', branch=project.branch_code) }}" class="btn btn-sm btn-outline-primary">Browse All Resources</a>
+  </div>
+  <div class="row g-3">
+    {% for res in project.related_resources %}
+    <div class="col-md-6 col-lg-4">
+      <div class="p-3 rounded-3 border bg-light h-100 d-flex flex-column justify-content-between">
+        <div>
+          <div class="d-flex justify-content-between align-items-center gap-1 mb-2">
+            <span class="badge bg-white text-dark border">{{ res.platform }}</span>
+            {% if res.is_verified_url %}
+            <span class="badge bg-soft-green"><i class="bi bi-patch-check me-1"></i>Verified</span>
+            {% else %}
+            <span class="badge bg-soft-yellow">Unverified</span>
+            {% endif %}
+          </div>
+          <div class="fw-bold small mb-1">{{ res.title }}</div>
+          <div class="text-muted" style="font-size: 0.74rem;">{{ res.skill_topic }} • {{ res.resource_type }} • {{ res.estimated_duration }}</div>
+        </div>
+        <a href="{{ res.url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-navy mt-3">
+          Open Resource <i class="bi bi-box-arrow-up-right ms-1"></i>
+        </a>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+{% endblock %}

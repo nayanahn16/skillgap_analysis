@@ -1,0 +1,230 @@
+{% extends "base.html" %}
+{% block title %}Resume Upload &amp; Skill Extraction — SkillBridge AI{% endblock %}
+{% block page_heading %}Resume Upload &amp; NLP Skill Extraction{% endblock %}
+{% block page_subheading %}Upload a PDF or DOCX resume, extract skills with spaCy &amp; NLTK, and customize your skill list{% endblock %}
+
+{% block content %}
+<div class="row g-4">
+  <!-- Left Column: Upload / Paste / Sample -->
+  <div class="col-lg-6">
+    <div class="saas-card p-4 mb-4">
+      <ul class="nav nav-pills mb-3" id="uploadModeTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+          <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tabFile" type="button">
+            <i class="bi bi-file-earmark-pdf me-1"></i> Upload PDF / DOCX
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabPaste" type="button">
+            <i class="bi bi-clipboard-check me-1"></i> Paste Text
+          </button>
+        </li>
+        <li class="nav-item" role="presentation">
+          <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tabSample" type="button">
+            <i class="bi bi-lightning-charge me-1"></i> Sample Demo
+          </button>
+        </li>
+      </ul>
+
+      <div class="tab-content">
+        <!-- File Upload -->
+        <div class="tab-pane fade show active" id="tabFile">
+          <form method="POST" action="{{ url_for('upload_resume') }}" enctype="multipart/form-data" data-loading-text="Extracting skills...">
+            <input type="hidden" name="mode" value="file">
+            <div class="upload-dropzone mb-3" id="uploadDropzone">
+              <i class="bi bi-cloud-arrow-up display-5 text-primary"></i>
+              <h6 class="fw-bold mt-2 mb-1">Drag &amp; drop your resume here, or click to browse</h6>
+              <p class="small text-muted mb-2">Supports PDF (.pdf) and Word (.docx) up to 10 MB</p>
+              <div id="selectedFileName" class="badge bg-primary d-none px-3 py-2"></div>
+              <input type="file" id="resumeFileInput" name="resume_file" accept=".pdf,.docx,.txt" class="d-none" required>
+            </div>
+
+            <div class="row g-2 align-items-center mb-3">
+              <div class="col-md-7">
+                <label class="form-label small fw-semibold mb-1">Optional: Analyze Immediately for Role</label>
+                <select name="quick_role_id" class="form-select form-select-sm">
+                  <option value="">Extract skills first (recommended)</option>
+                  {% for r in roles %}
+                  <option value="{{ r.id }}">{{ r.title }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-5 pt-md-4">
+                <div class="form-check">
+                  <input class="form-check-input" type="checkbox" name="preserve_manual" id="preserveManual1" checked>
+                  <label class="form-check-label small" for="preserveManual1">Keep manual skills</label>
+                </div>
+              </div>
+            </div>
+
+            <button type="submit" class="btn btn-ai-primary w-100">
+              <i class="bi bi-cpu me-1"></i> Extract Skills with NLP
+            </button>
+          </form>
+
+          {% if sample_files %}
+          <div class="mt-3 pt-3 border-top">
+            <div class="small fw-semibold text-muted mb-2">Download Sample Resumes to Test File Upload:</div>
+            <div class="d-flex flex-wrap gap-2">
+              {% for sf in sample_files %}
+              <a href="{{ url_for('download_sample_resume', filename=sf) }}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-download me-1"></i> {{ sf }}
+              </a>
+              {% endfor %}
+            </div>
+          </div>
+          {% endif %}
+        </div>
+
+        <!-- Paste Text -->
+        <div class="tab-pane fade" id="tabPaste">
+          <form method="POST" action="{{ url_for('upload_resume') }}" data-loading-text="Extracting skills...">
+            <input type="hidden" name="mode" value="paste">
+            <div class="mb-3">
+              <label class="form-label fw-semibold small">Paste Resume Content or Skill Summary</label>
+              <textarea name="resume_text" rows="7" class="form-control" placeholder="Paste your resume text here (e.g., Skills: Python, SQL, Pandas, NumPy, Machine Learning, Git, Communication...)"></textarea>
+            </div>
+            <div class="form-check mb-3">
+              <input class="form-check-input" type="checkbox" name="preserve_manual" id="preserveManual2" checked>
+              <label class="form-check-label small" for="preserveManual2">Keep existing manual skills</label>
+            </div>
+            <button type="submit" class="btn btn-ai-primary w-100">
+              <i class="bi bi-magic me-1"></i> Extract Skills from Text
+            </button>
+          </form>
+        </div>
+
+        <!-- Sample Presets -->
+        <div class="tab-pane fade" id="tabSample">
+          <p class="small text-muted">Load a realistic engineering student resume instantly for classroom or viva demonstration:</p>
+          {% for s in samples %}
+          <form method="POST" action="{{ url_for('upload_resume') }}" class="border rounded-3 p-3 mb-2 bg-light">
+            <input type="hidden" name="mode" value="sample">
+            <input type="hidden" name="sample_index" value="{{ loop.index0 }}">
+            <div class="d-flex justify-content-between align-items-center gap-2">
+              <div>
+                <div class="fw-bold small">{{ s.title }}</div>
+                <div class="text-muted" style="font-size: 0.78rem;">{{ s.college }} • Target: {{ s.role_slug | replace('-', ' ') | title }}</div>
+              </div>
+              <button type="submit" class="btn btn-sm btn-navy">Load &amp; Extract</button>
+            </div>
+          </form>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    {% if latest_resume %}
+    <div class="saas-card p-4">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0"><i class="bi bi-file-text text-primary me-1"></i> Extracted Resume Text Preview</h6>
+        <span class="badge bg-light text-dark border">{{ latest_resume.file_type }} • {{ latest_resume.word_count }} words</span>
+      </div>
+      <div class="small text-muted mb-2">File: <strong>{{ latest_resume.original_filename }}</strong> ({{ latest_resume.uploaded_at }})</div>
+      <pre class="bg-light p-3 rounded-3 small mb-0 border" style="max-height: 220px; overflow-y: auto; white-space: pre-wrap;">{{ latest_resume.raw_text }}</pre>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Right Column: Extracted Skills + Manual Edit + Run Analysis -->
+  <div class="col-lg-6">
+    <div class="saas-card p-4 mb-4">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h6 class="fw-bold mb-0">Your Identified Skills ({{ skills|length }})</h6>
+          <small class="text-muted">Extracted via spaCy &amp; NLTK — add or remove skills below</small>
+        </div>
+      </div>
+
+      <!-- Manual Add Skill Form -->
+      <form method="POST" action="{{ url_for('add_skill_form') }}" class="input-group mb-4">
+        <input type="text" name="skill_name" list="knownSkillsList" class="form-control" placeholder="Add a skill manually (e.g., Docker, Statistics, React)..." required>
+        <datalist id="knownSkillsList">
+          {% for ks in known_skills %}
+          <option value="{{ ks.name }}">{{ ks.category }}</option>
+          {% endfor %}
+        </datalist>
+        <button class="btn btn-navy" type="submit"><i class="bi bi-plus-lg me-1"></i> Add Skill</button>
+      </form>
+
+      {% if grouped_skills %}
+        {% for category, cat_skills in grouped_skills.items() %}
+        <div class="mb-3">
+          <div class="small fw-bold text-uppercase text-muted mb-2" style="font-size: 0.72rem;">{{ category }} ({{ cat_skills|length }})</div>
+          <div class="d-flex flex-wrap gap-2">
+            {% for s in cat_skills %}
+            <form method="POST" action="{{ url_for('remove_skill_form') }}" class="d-inline">
+              <input type="hidden" name="skill_name" value="{{ s.skill_name }}">
+              <span class="skill-chip {% if s.verified_by_assessment %}skill-chip-matched{% else %}skill-chip-neutral{% endif %}" title="{{ s.evidence or 'Extracted from profile' }}">
+                <span>{{ s.skill_name }}</span>
+                {% if s.verified_by_assessment %}
+                <span class="badge text-bg-success" style="font-size: 0.63rem;">Verified {{ s.assessment_score|round|int }}%</span>
+                {% elif s.source == 'manual' %}
+                <span class="badge bg-secondary bg-opacity-25 text-dark" style="font-size: 0.63rem;">Self-Reported</span>
+                {% else %}
+                <span class="badge bg-primary bg-opacity-25 text-primary" style="font-size: 0.63rem;">Resume</span>
+                {% endif %}
+                <button type="button"
+                        class="skill-edit-btn"
+                        title="Edit {{ s.skill_name }}"
+                        data-bs-toggle="modal"
+                        data-bs-target="#editSkillModal"
+                        data-skill-name="{{ s.skill_name }}">
+                  <i class="bi bi-pencil"></i>
+                </button>
+                <button type="submit" class="skill-remove-btn" title="Remove {{ s.skill_name }}">&times;</button>
+              </span>
+            </form>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      {% else %}
+        <div class="alert alert-light border text-center small text-muted">
+          No skills extracted yet. Upload a resume or add skills manually above.
+        </div>
+      {% endif %}
+    </div>
+
+    <!-- Proceed to Analysis Card -->
+    <div class="saas-card p-4 border-primary border-opacity-25" style="background: linear-gradient(135deg, #f8fafc 0%, #ede9fe 100%);">
+      <h6 class="fw-bold mb-1"><i class="bi bi-rocket-takeoff text-primary me-1"></i> Ready to Compare Against a Target Job Role?</h6>
+      <p class="small text-muted mb-3">Choose your desired engineering role to compute your skill gap score, course picks, and roadmap.</p>
+      <form method="POST" action="{{ url_for('run_analysis') }}" class="row g-2 align-items-center" data-loading-text="Analyzing...">
+        <div class="col-sm-8">
+          <select name="role_id" class="form-select" required>
+            {% for r in roles %}
+            <option value="{{ r.id }}" {% if user.target_role_id == r.id %}selected{% endif %}>{{ r.title }} ({{ r.skill_count }} skills)</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-sm-4">
+          <button type="submit" class="btn btn-ai-primary w-100">Analyze Gap <i class="bi bi-arrow-right"></i></button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Skill Modal -->
+<div class="modal fade" id="editSkillModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <form class="modal-content border-0 shadow" method="POST" action="{{ url_for('edit_skill_form') }}">
+      <div class="modal-header bg-dark text-white py-2">
+        <h6 class="modal-title fw-bold"><i class="bi bi-pencil-square me-1 text-info"></i> Edit Skill</h6>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" name="old_skill_name" id="editOldSkillName">
+        <label class="form-label small fw-semibold">Skill Name</label>
+        <input type="text" name="new_skill_name" id="editNewSkillName" list="knownSkillsList" class="form-control" required>
+        <div class="form-text small">Aliases like <code>sklearn</code> or <code>js</code> normalize automatically.</div>
+      </div>
+      <div class="modal-footer bg-light py-2">
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-ai-primary">Save Change</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

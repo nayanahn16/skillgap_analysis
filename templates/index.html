@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SkillBridge AI — AI-Powered Skill Gap Analysis Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body class="bg-white">
+  <!-- Navbar -->
+  <nav class="navbar navbar-expand-lg navbar-dark landing-nav sticky-top">
+    <div class="container py-1">
+      <a class="navbar-brand d-flex align-items-center gap-2 fw-bold" href="{{ url_for('index') }}">
+        <span class="brand-icon" style="width: 36px; height: 36px; font-size: 1rem;"><i class="bi bi-compass-fill"></i></span>
+        <span>SkillBridge <span class="text-info">AI</span></span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#landingNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="landingNav">
+        <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-3">
+          <li class="nav-item"><a class="nav-link text-white-50" href="#how-it-works">How It Works</a></li>
+          <li class="nav-item"><a class="nav-link text-white-50" href="#features">Features</a></li>
+          <li class="nav-item"><a class="nav-link text-white-50" href="#roles">Job Roles</a></li>
+          <li class="nav-item"><a class="nav-link text-white" href="{{ url_for('dashboard') }}">Dashboard</a></li>
+          <li class="nav-item"><a class="nav-link text-info fw-semibold" href="{{ url_for('hr_login') }}"><i class="bi bi-building-check me-1"></i>HR Portal</a></li>
+          <li class="nav-item ms-lg-2">
+            <a class="btn btn-ai-primary btn-sm px-3 py-2" href="{{ url_for('login_page') }}">
+              Login / Get Started <i class="bi bi-arrow-right ms-1"></i>
+            </a>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero Section -->
+  <section class="landing-hero py-5">
+    <div class="container py-lg-5">
+      <div class="row align-items-center g-5">
+        <div class="col-lg-6">
+          <span class="badge rounded-pill px-3 py-2 mb-3" style="background: rgba(56, 189, 248, 0.16); color: #38bdf8; border: 1px solid rgba(56, 189, 248, 0.35);">
+            <i class="bi bi-stars me-1"></i> Built for Engineering Students &amp; Fresh Graduates
+          </span>
+          <h1 class="display-5 fw-extrabold mb-3">
+            Bridge the Gap Between Your <span class="text-gradient">Resume &amp; Dream Tech Role</span>
+          </h1>
+          <p class="lead text-white-50 mb-4">
+            SkillBridge AI uses Natural Language Processing (spaCy &amp; NLTK) and explainable skill-matching algorithms
+            to extract your skills, benchmark you against 8 curated engineering roles, recommend real courses, and build a 3-stage learning roadmap.
+          </p>
+          <div class="d-flex flex-wrap gap-3">
+            <a href="{{ url_for('login_page') }}" class="btn btn-ai-primary btn-lg px-4">
+              <i class="bi bi-mortarboard me-2"></i>Student Portal
+            </a>
+            <a href="{{ url_for('hr_login') }}" class="btn btn-outline-info btn-lg px-4">
+              <i class="bi bi-building-check me-2"></i>HR Portal
+            </a>
+            <a href="{{ url_for('upload_resume') }}" class="btn btn-outline-light btn-lg px-4">
+              <i class="bi bi-cloud-arrow-up me-2"></i>Upload Resume
+            </a>
+          </div>
+          <div class="d-flex flex-wrap gap-4 mt-4 pt-2 text-white-50 small">
+            <div><i class="bi bi-check-circle-fill text-info me-1"></i> PDF &amp; DOCX Extraction</div>
+            <div><i class="bi bi-check-circle-fill text-info me-1"></i> Transparent Coverage Score</div>
+            <div><i class="bi bi-check-circle-fill text-info me-1"></i> Interactive 3-Stage Roadmap</div>
+          </div>
+        </div>
+        <div class="col-lg-6 text-center">
+          <img src="{{ url_for('static', filename='images/hero-illustration.svg') }}" alt="SkillBridge AI Dashboard Preview" class="img-fluid rounded-4 shadow-lg">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works -->
+  <section id="how-it-works" class="py-5 bg-light">
+    <div class="container py-4">
+      <div class="text-center mb-5">
+        <span class="text-uppercase fw-bold small text-primary">Simple 4-Step Pipeline</span>
+        <h2 class="fw-bold mt-1">How SkillBridge AI Works</h2>
+        <p class="text-muted mx-auto" style="max-width: 620px;">
+          From raw resume to an actionable, trackable engineering career preparation plan in under a minute.
+        </p>
+      </div>
+      <div class="row g-4">
+        <div class="col-md-6 col-lg-3">
+          <div class="saas-card saas-card-hover p-4 h-100">
+            <div class="kpi-icon bg-soft-blue mb-3"><i class="bi bi-file-earmark-arrow-up"></i></div>
+            <h5 class="fw-bold">1. Upload Resume</h5>
+            <p class="text-muted small mb-0">Upload a PDF or DOCX resume (or paste text). Our parser extracts clean text reliably using pdfplumber, PyPDF2, and python-docx.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <div class="saas-card saas-card-hover p-4 h-100">
+            <div class="kpi-icon bg-soft-purple mb-3"><i class="bi bi-cpu"></i></div>
+            <h5 class="fw-bold">2. NLP Skill Extraction</h5>
+            <p class="text-muted small mb-0">spaCy PhraseMatcher &amp; NLTK lemmatization identify languages, frameworks, tools, and soft skills — and let you edit them manually.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <div class="saas-card saas-card-hover p-4 h-100">
+            <div class="kpi-icon bg-soft-green mb-3"><i class="bi bi-diagram-3"></i></div>
+            <h5 class="fw-bold">3. Explainable Gap Match</h5>
+            <p class="text-muted small mb-0">Compare your skills against Essential, Intermediate, and Advanced role requirements with Green, Yellow (partial), and Red indicators.</p>
+          </div>
+        </div>
+        <div class="col-md-6 col-lg-3">
+          <div class="saas-card saas-card-hover p-4 h-100">
+            <div class="kpi-icon bg-soft-yellow mb-3"><i class="bi bi-signpost-split"></i></div>
+            <h5 class="fw-bold">4. Courses &amp; Roadmap</h5>
+            <p class="text-muted small mb-0">Get prioritized Coursera, NPTEL, freeCodeCamp, Udemy &amp; YouTube resources plus a 3-stage interactive checklist roadmap.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Key Features -->
+  <section id="features" class="py-5">
+    <div class="container py-4">
+      <div class="text-center mb-5">
+        <span class="text-uppercase fw-bold small" style="color: var(--purple-600);">Platform Modules</span>
+        <h2 class="fw-bold mt-1">Everything Students Need to Become Job Ready</h2>
+      </div>
+      <div class="row g-4">
+        <div class="col-md-4">
+          <div class="saas-card p-4 h-100">
+            <h5 class="fw-bold"><i class="bi bi-check2-square text-success me-2"></i>Transparent Scoring Formula</h5>
+            <p class="text-muted small mb-0">No black-box random numbers. Coverage is computed transparently as <code>(Matched + 0.5 × Partial) / Total Required × 100</code> with clear reasons for every partial match.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="saas-card p-4 h-100">
+            <h5 class="fw-bold"><i class="bi bi-mortarboard text-primary me-2"></i>Verified Learning Platforms</h5>
+            <p class="text-muted small mb-0">Every missing or partial skill links directly to curated courses on Coursera, NPTEL, freeCodeCamp, YouTube, and Udemy sorted by High, Medium, and Low priority.</p>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="saas-card p-4 h-100">
+            <h5 class="fw-bold"><i class="bi bi-graph-up text-purple me-2" style="color: var(--purple-600);"></i>Live Progress &amp; Charts</h5>
+            <p class="text-muted small mb-0">Track roadmap task completion in SQLite and visualize your readiness tier (Beginner, Developing, Intermediate, Job Ready) with interactive Chart.js visuals.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Supported Roles Preview -->
+  <section id="roles" class="py-5 bg-light">
+    <div class="container py-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-end mb-4 gap-2">
+        <div>
+          <span class="text-uppercase fw-bold small text-primary">Curated Local Role Database</span>
+          <h2 class="fw-bold mt-1 mb-0">{{ roles|length }} Curated Engineering Career Roles</h2>
+        </div>
+        <a href="{{ url_for('select_roles') }}" class="btn btn-navy btn-sm px-3 py-2">Explore All {{ roles|length }} Roles <i class="bi bi-arrow-right ms-1"></i></a>
+      </div>
+      <div class="row g-3">
+        {% for role in roles[:8] %}
+        <div class="col-sm-6 col-lg-3">
+          <div class="saas-card saas-card-hover p-3 h-100">
+            <div class="d-flex align-items-center gap-2 mb-2">
+              <div class="kpi-icon bg-soft-blue" style="width: 38px; height: 38px; font-size: 1rem;">
+                <i class="bi {{ role.icon }}"></i>
+              </div>
+              <div>
+                <div class="fw-bold small">{{ role.title }}</div>
+                <div class="text-muted" style="font-size: 0.74rem;">{{ role.skill_count }} required skills</div>
+              </div>
+            </div>
+            <p class="text-muted small mb-0" style="font-size: 0.8rem;">{{ role.description }}</p>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="py-4 text-white-50 small" style="background: var(--navy-950);">
+    <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+      <div><strong class="text-white">SkillBridge AI</strong> — AI-Powered Skill Gap Analysis Platform for Engineering Students</div>
+      <div>Flask • spaCy • NLTK • Scikit-learn • SQLite • Bootstrap 5</div>
+    </div>
+  </footer>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Learning Roadmap — SkillBridge AI{% endblock %}
+{% block page_heading %}Personalised 3-Stage Learning Roadmap{% endblock %}
+{% block page_subheading %}Step-by-step action plan from beginner fundamentals to real-world projects and interview prep{% endblock %}
+
+{% block content %}
+{% if analysis and progress %}
+<!-- Progress Overview Header -->
+<div class="saas-card p-4 mb-4">
+  <div class="row align-items-center g-3">
+    <div class="col-md-7">
+      <div class="small text-muted fw-semibold">LEARNING ROADMAP FOR</div>
+      <h4 class="fw-bold mb-1">{{ analysis.role_title }}</h4>
+      <div class="small text-muted">
+        <span id="roadmapCompletedCount">{{ progress.completed_tasks }} / {{ progress.total_tasks }} tasks completed</span>
+        &bull;
+        <span id="roadmapCompletedHours">{{ progress.completed_hours }} / {{ progress.total_hours }} hrs</span>
+      </div>
+    </div>
+    <div class="col-md-5">
+      <div class="d-flex justify-content-between small fw-bold mb-1">
+        <span>Roadmap Completion</span>
+        <span id="roadmapOverallPct" class="text-primary">{{ progress.progress_percentage }}%</span>
+      </div>
+      <div class="progress" style="height: 12px;">
+        <div id="roadmapOverallBar" class="progress-bar" role="progressbar"
+             style="width: {{ progress.progress_percentage }}%; background: linear-gradient(90deg, #0ea5e9, #7c3aed);"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 3-Stage Timeline -->
+{% for stage in stages %}
+  {% set st_stats = progress.stages.get(stage.name, {'completed': 0, 'total': 0, 'percentage': 0, 'hours': 0, 'completed_hours': 0}) %}
+  {% set safe_key = stage.name | replace(' ', '_') | replace(':', '_') %}
+  <div class="mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <div>
+        <h5 class="fw-bold mb-0">{{ stage.name }}</h5>
+        <div class="small text-muted">{{ stage.subtitle }}</div>
+      </div>
+      <span id="stage_pct_{{ safe_key }}" class="badge bg-navy text-white px-3 py-2" style="background: var(--navy-900);">
+        {{ st_stats.completed }}/{{ st_stats.total }} tasks ({{ st_stats.percentage }}%) • {{ st_stats.completed_hours }}/{{ st_stats.hours }} hrs
+      </span>
+    </div>
+
+    <div class="roadmap-timeline">
+      {% for item in stage['items'] %}
+      <div class="roadmap-task-card {% if item.is_completed %}completed{% endif %}">
+        <div class="d-flex justify-content-between align-items-start gap-3">
+          <div class="form-check flex-grow-1">
+            <input class="form-check-input roadmap-toggle-checkbox mt-1"
+                   type="checkbox"
+                   id="task_{{ item.id }}"
+                   data-item-id="{{ item.id }}"
+                   {% if item.is_completed %}checked{% endif %}>
+            <label class="form-check-label d-block" for="task_{{ item.id }}" style="cursor: pointer;">
+              <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                <span class="fw-bold task-title">{{ item.title }}</span>
+                <span class="badge bg-soft-purple">{{ item.skill_name }}</span>
+              </div>
+              <p class="small text-muted mb-2">{{ item.description }}</p>
+              <div class="small">
+                <span class="fw-semibold text-primary"><i class="bi bi-check2-circle me-1"></i>Deliverable:</span>
+                <span class="text-dark">{{ item.deliverable }}</span>
+              </div>
+            </label>
+          </div>
+          <span class="badge bg-light text-dark border flex-shrink-0">
+            <i class="bi bi-clock me-1"></i> {{ item.estimated_hours }} hrs
+          </span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+{% endfor %}
+{% else %}
+<div class="saas-card p-5 text-center">
+  <h4 class="fw-bold">No Roadmap Generated Yet</h4>
+  <p class="text-muted">Run a Skill Gap Analysis first to generate your personalized 3-stage roadmap.</p>
+  <a href="{{ url_for('select_roles') }}" class="btn btn-ai-primary">Select Target Role</a>
+</div>
+{% endif %}
+{% endblock %}

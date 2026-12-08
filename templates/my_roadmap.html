@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}My Personalised Learning Roadmap — SkillBridge AI{% endblock %}
+{% block page_heading %}Personalised Engineering Learning Roadmap{% endblock %}
+{% block page_subheading %}Dynamic Beginner, Intermediate &amp; Advanced plan shaped by your profile, skill gaps, and Phase 2 assessments{% endblock %}
+
+{% block content %}
+<!-- Overall Roadmap Progress Hero -->
+<div class="saas-card p-4 mb-4">
+  <div class="row align-items-center g-3">
+    <div class="col-lg-8">
+      <div class="d-flex flex-wrap gap-2 mb-2">
+        <span class="badge bg-soft-purple px-3 py-1">{{ ctx.branch.name }} • Semester {{ ctx.semester }}</span>
+        {% if ctx.preferred_role %}
+        <span class="badge bg-soft-blue px-3 py-1">Target Role: {{ ctx.preferred_role }}</span>
+        {% endif %}
+        {% if ctx.weak_topics %}
+        <span class="badge bg-soft-red px-3 py-1">{{ ctx.weak_topics|length }} Assessment Focus Area(s)</span>
+        {% endif %}
+        {% if ctx.missing_skills %}
+        <span class="badge bg-soft-yellow px-3 py-1">{{ ctx.missing_skills|length }} Missing Gap Skill(s)</span>
+        {% endif %}
+      </div>
+      <h4 class="fw-bold mb-1">Your Adaptive 3-Tier Learning Plan</h4>
+      <p class="small text-muted mb-2">
+        Topics below automatically update when you complete assessments, upload an updated resume, or adjust your target career path. Check off topics as you master them!
+      </p>
+      <div class="d-flex justify-content-between small fw-semibold mb-1">
+        <span>Overall Completion: <span id="overallCompletedCount">{{ roadmap.completed_topics }}</span> of <span id="overallTotalCount">{{ roadmap.total_topics }}</span> topics</span>
+        <span class="text-primary fw-bold" id="overallProgressPct">{{ roadmap.progress_percentage }}%</span>
+      </div>
+      <div class="progress" style="height: 12px;">
+        <div id="overallProgressBar" class="progress-bar" role="progressbar" style="width: {{ roadmap.progress_percentage }}%; background: linear-gradient(90deg, #0ea5e9, #7c3aed);"></div>
+      </div>
+    </div>
+    <div class="col-lg-4 d-flex flex-wrap justify-content-lg-end gap-2">
+      <a href="{{ url_for('learning_roadmap') }}" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-signpost-split me-1"></i> Role Checklist
+      </a>
+      <a href="{{ url_for('assessments_home') }}" class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-patch-check me-1"></i> Assessments
+      </a>
+      <a href="{{ url_for('projects_catalog') }}" class="btn btn-sm btn-ai-primary">
+        <i class="bi bi-cpu me-1"></i> Projects
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- 3 Tiers: Beginner, Intermediate, Advanced -->
+{% for level_name, badge_cls, icon_cls in [
+  ('Beginner', 'bg-soft-green text-success', 'bi-1-circle-fill text-success'),
+  ('Intermediate', 'bg-soft-yellow text-warning', 'bi-2-circle-fill text-warning'),
+  ('Advanced', 'bg-soft-purple', 'bi-3-circle-fill text-primary')
+] %}
+  {% set lvl_data = roadmap.levels.get(level_name, {'items': [], 'completed': 0, 'total': 0, 'percentage': 0}) %}
+  <div class="saas-card p-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+      <div>
+        <h5 class="fw-bold mb-0"><i class="bi {{ icon_cls }} me-2"></i>{{ level_name }} Level</h5>
+        <small class="text-muted">
+          <span id="lvl-done-{{ level_name }}">{{ lvl_data.completed }}</span> of {{ lvl_data.total }} completed
+        </small>
+      </div>
+      <div class="d-flex align-items-center gap-2" style="min-width: 180px;">
+        <div class="progress flex-grow-1" style="height: 8px;">
+          <div id="lvl-bar-{{ level_name }}" class="progress-bar" style="width: {{ lvl_data.percentage }}%; background: linear-gradient(90deg, #0ea5e9, #7c3aed);"></div>
+        </div>
+        <span class="small fw-bold" id="lvl-pct-{{ level_name }}">{{ lvl_data.percentage }}%</span>
+      </div>
+    </div>
+
+    {% if lvl_data['items'] %}
+    <div class="list-group list-group-flush">
+      {% for item in lvl_data['items'] %}
+      <div class="list-group-item px-0 py-3">
+        <div class="d-flex align-items-start gap-3">
+          <div class="form-check pt-1">
+            <input class="form-check-input" type="checkbox" value="1"
+                   id="topic-{{ item.id }}"
+                   {% if item.is_completed %}checked{% endif %}
+                   onchange="toggleMyRoadmapTopic(this, {{ item.id }})"
+                   style="width: 1.25em; height: 1.25em; cursor: pointer;">
+          </div>
+          <div class="flex-grow-1">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+              <label for="topic-{{ item.id }}" class="fw-bold mb-0 {% if item.is_completed %}text-decoration-line-through text-muted{% endif %}" style="cursor: pointer;" id="label-{{ item.id }}">
+                {{ item.topic_name }}
+              </label>
+              <span class="badge {% if 'Assessment' in item.source_tag %}bg-soft-red{% elif 'Missing' in item.source_tag %}bg-soft-yellow{% else %}bg-soft-blue{% endif %}" style="font-size: 0.72rem;">
+                {{ item.source_tag }}
+              </span>
+              <span class="badge bg-light text-dark border" style="font-size: 0.72rem;">
+                <i class="bi bi-clock me-1"></i> {{ item.estimated_duration }}
+              </span>
+              <span id="status-badge-{{ item.id }}" class="badge {% if item.is_completed %}text-bg-success{% else %}bg-light text-muted border{% endif %}" style="font-size: 0.72rem;">
+                {% if item.is_completed %}Completed{% else %}Pending{% endif %}
+              </span>
+            </div>
+
+            <p class="small text-muted mb-2">{{ item.why_important }}</p>
+
+            {% if item.resources %}
+            <div class="d-flex flex-wrap gap-2">
+              {% for r in item.resources %}
+              <a href="{{ r.url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-secondary py-1 px-2" style="font-size: 0.75rem;">
+                <i class="bi bi-box-arrow-up-right me-1"></i> {{ r.platform }}: {{ r.title }}
+                {% if not r.is_verified_url %}<span class="badge bg-warning text-dark ms-1">Unverified</span>{% endif %}
+              </a>
+              {% endfor %}
+            </div>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="small text-muted mb-0">No topics currently queued at the {{ level_name }} level.</p>
+    {% endif %}
+  </div>
+{% endfor %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  async function toggleMyRoadmapTopic(checkbox, topicId) {
+    const isCompleted = checkbox.checked;
+    try {
+      const resp = await fetch(`/api/my-roadmap/${topicId}/toggle`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ is_completed: isCompleted })
+      });
+      const data = await resp.json();
+      if (!resp.ok || !data.ok) {
+        checkbox.checked = !isCompleted;
+        alert(data.error || "Could not update topic status.");
+        return;
+      }
+
+      const label = document.getElementById(`label-${topicId}`);
+      const badge = document.getElementById(`status-badge-${topicId}`);
+      if (label) {
+        label.classList.toggle("text-decoration-line-through", isCompleted);
+        label.classList.toggle("text-muted", isCompleted);
+      }
+      if (badge) {
+        badge.textContent = isCompleted ? "Completed" : "Pending";
+        badge.className = isCompleted ? "badge text-bg-success" : "badge bg-light text-muted border";
+      }
+
+      document.getElementById("overallCompletedCount").textContent = data.completed_topics;
+      document.getElementById("overallTotalCount").textContent = data.total_topics;
+      document.getElementById("overallProgressPct").textContent = data.progress_percentage + "%";
+      document.getElementById("overallProgressBar").style.width = data.progress_percentage + "%";
+
+      for (const [lvl, st] of Object.entries(data.levels || {})) {
+        const doneEl = document.getElementById(`lvl-done-${lvl}`);
+        const pctEl = document.getElementById(`lvl-pct-${lvl}`);
+        const barEl = document.getElementById(`lvl-bar-${lvl}`);
+        if (doneEl) doneEl.textContent = st.completed;
+        if (pctEl) pctEl.textContent = st.percentage + "%";
+        if (barEl) barEl.style.width = st.percentage + "%";
+      }
+    } catch (err) {
+      checkbox.checked = !isCompleted;
+      alert("Network error while saving roadmap progress.");
+    }
+  }
+</script>
+{% endblock %}

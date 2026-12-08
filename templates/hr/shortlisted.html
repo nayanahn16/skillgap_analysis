@@ -1,0 +1,88 @@
+{% extends "hr/hr_base.html" %}
+{% block title %}Shortlisted Candidates — HR Portal | SkillBridge AI{% endblock %}
+{% block page_heading %}Shortlisted Candidates{% endblock %}
+{% block page_subheading %}Candidates selected by HR for further hiring rounds{% endblock %}
+
+{% block content %}
+<div class="saas-card p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+      <h5 class="fw-bold mb-1">
+        <i class="bi bi-star-fill text-warning me-1"></i> Selected Shortlist ({{ candidates|length }})
+      </h5>
+      <small class="text-muted">Manage shortlisted candidates for your active job openings.</small>
+    </div>
+    <a href="{{ url_for('hr_screening') }}" class="btn btn-sm btn-ai-primary">
+      <i class="bi bi-plus-circle me-1"></i> Screen More Candidates
+    </a>
+  </div>
+</div>
+
+{% if candidates %}
+<div class="saas-card p-4">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead class="table-light small text-uppercase text-muted">
+        <tr>
+          <th>Candidate Name</th>
+          <th>Applied Job</th>
+          <th>Engineering Branch &amp; Skills</th>
+          <th>Match %</th>
+          <th>Status</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in candidates %}
+        <tr>
+          <td>
+            <div class="fw-bold">{{ c.name }}</div>
+            <small class="text-muted">{{ c.college }}</small>
+          </td>
+          <td><span class="badge bg-soft-purple px-3 py-2">{{ c.job_applied }}</span></td>
+          <td>
+            <div class="small text-muted mb-1">{{ c.branch }}</div>
+            <div class="d-flex flex-wrap gap-1">
+              {% for sk in c.skills[:4] %}
+              <span class="badge bg-light text-dark border" style="font-size: 0.7rem;">{{ sk }}</span>
+              {% endfor %}
+            </div>
+          </td>
+          <td>
+            <div class="d-flex align-items-center gap-2" style="min-width: 110px;">
+              <div class="progress flex-grow-1" style="height: 8px;">
+                <div class="progress-bar bg-success" style="width: {{ c.match_score }}%;"></div>
+              </div>
+              <span class="fw-bold small">{{ c.match_score }}%</span>
+            </div>
+          </td>
+          <td>
+            <span class="badge text-bg-success px-3 py-2">
+              <i class="bi bi-check2-circle me-1"></i> Shortlisted
+            </span>
+          </td>
+          <td class="text-end">
+            <form method="POST" action="{{ url_for('hr_toggle_shortlist') }}" class="d-inline">
+              <input type="hidden" name="candidate_id" value="{{ c.id }}">
+              <input type="hidden" name="action" value="remove">
+              <input type="hidden" name="next" value="{{ url_for('hr_shortlisted') }}">
+              <button type="submit" class="btn btn-sm btn-outline-danger">
+                <i class="bi bi-trash me-1"></i> Remove from Shortlist
+              </button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="saas-card p-5 text-center">
+  <i class="bi bi-star display-4 text-muted"></i>
+  <h5 class="fw-bold mt-3">No Candidates Shortlisted</h5>
+  <p class="small text-muted">Go to Resume Screening to shortlist illustrative candidates for your open roles.</p>
+  <a href="{{ url_for('hr_screening') }}" class="btn btn-ai-primary btn-sm">Open Resume Screening</a>
+</div>
+{% endif %}
+{% endblock %}

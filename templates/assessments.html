@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+{% block title %}Technical Skill Assessments — SkillBridge AI{% endblock %}
+{% block page_heading %}Technical Skill Assessment Center{% endblock %}
+{% block page_subheading %}Verify your {{ active_branch.short_label if active_branch else user.branch }} skills with 10-question timed technical quizzes{% endblock %}
+
+{% block content %}
+<!-- Assessment Overview Header -->
+<div class="saas-card p-4 mb-4 text-white border-0" style="background: linear-gradient(120deg, #0b132b 0%, #142142 60%, #4c1d95 100%);">
+  <div class="row align-items-center g-3">
+    <div class="col-lg-8">
+      <span class="badge bg-info bg-opacity-25 text-info mb-2 px-3 py-1">
+        <i class="bi bi-patch-check-fill me-1"></i> Skill Verification • {{ active_branch.name if active_branch else user.branch }}
+      </span>
+      <h3 class="fw-bold mb-1">Verify Your Technical Skills</h3>
+      <p class="text-white-50 small mb-0">
+        Choose a branch topic and difficulty level (Beginner, Intermediate, or Advanced). Completing an assessment updates your verified skill proficiency in your Profile, Dashboard, and Skill Gap Report.
+      </p>
+    </div>
+    <div class="col-lg-4 d-flex flex-wrap justify-content-lg-end gap-2">
+      <a href="{{ url_for('assessment_history') }}" class="btn btn-outline-light btn-sm px-3 py-2">
+        <i class="bi bi-clock-history me-1"></i> Assessment History ({{ analytics.total_attempts }})
+      </a>
+      <a href="{{ url_for('student_profile') }}" class="btn btn-ai-primary btn-sm px-3 py-2">
+        <i class="bi bi-person-vcard me-1"></i> Change Branch
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Real Analytics KPIs -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="saas-card kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted small fw-semibold">Completed Quizzes</div>
+          <div class="fs-2 fw-bold mt-1">{{ analytics.total_attempts }}</div>
+          <div class="small text-muted">{{ analytics.topics_assessed }} topic(s) assessed</div>
+        </div>
+        <div class="kpi-icon bg-soft-blue"><i class="bi bi-journal-check"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="saas-card kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted small fw-semibold">Average Score</div>
+          <div class="fs-2 fw-bold mt-1" style="color: var(--purple-600);">
+            {% if analytics.total_attempts %}{{ analytics.average_score }}%{% else %}--{% endif %}
+          </div>
+          <div class="small text-muted">
+            {% if analytics.total_attempts %}Best: {{ analytics.best_score }}%{% else %}Not attempted yet{% endif %}
+          </div>
+        </div>
+        <div class="kpi-icon bg-soft-purple"><i class="bi bi-award"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="saas-card kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted small fw-semibold">Strongest Topic</div>
+          {% if analytics.strongest_topics %}
+            <div class="fw-bold mt-1 text-success">{{ analytics.strongest_topics[0].topic_title }}</div>
+            <div class="small text-muted">{{ analytics.strongest_topics[0].latest_score }}% ({{ analytics.strongest_topics[0].latest_proficiency }})</div>
+          {% else %}
+            <div class="fw-bold mt-1 text-muted">No attempts yet</div>
+            <div class="small text-muted">Unattempted ≠ failed</div>
+          {% endif %}
+        </div>
+        <div class="kpi-icon bg-soft-green"><i class="bi bi-trophy"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="saas-card kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted small fw-semibold">Needs Improvement</div>
+          {% if analytics.topics_to_improve %}
+            <div class="fw-bold mt-1 text-danger">{{ analytics.topics_to_improve[0].topic_title }}</div>
+            <div class="small text-muted">{{ analytics.topics_to_improve[0].latest_score }}% — review recommended</div>
+          {% elif analytics.total_attempts %}
+            <div class="fw-bold mt-1 text-success">All assessed &ge; 70%</div>
+            <div class="small text-muted">Great proficiency!</div>
+          {% else %}
+            <div class="fw-bold mt-1 text-muted">None flagged</div>
+            <div class="small text-muted">Complete a quiz first</div>
+          {% endif %}
+        </div>
+        <div class="kpi-icon bg-soft-yellow"><i class="bi bi-bullseye"></i></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Branch-Specific Topic Cards -->
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <div>
+    <h5 class="fw-bold mb-0">{{ active_branch.short_label if active_branch else user.branch }} Assessment Topics</h5>
+    <small class="text-muted">Select difficulty (Beginner, Intermediate, or Advanced) and start a 10-question assessment</small>
+  </div>
+  <span class="badge bg-soft-blue px-3 py-2">{{ branch_topics|length }} Branch Topics</span>
+</div>
+
+<div class="row g-4 mb-4">
+  {% for topic in branch_topics %}
+  <div class="col-md-6 col-xl-4">
+    <div class="saas-card saas-card-hover p-4 h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+          <div class="d-flex align-items-center gap-2">
+            <div class="kpi-icon bg-soft-purple flex-shrink-0" style="width: 42px; height: 42px;">
+              <i class="bi {{ topic.icon }}"></i>
+            </div>
+            <div>
+              <h6 class="fw-bold mb-0">{{ topic.title }}</h6>
+              <small class="text-muted">Skill: {{ topic.mapped_skill_name }}</small>
+            </div>
+          </div>
+          {% if topic.attempt_count > 0 %}
+            <span class="badge {% if topic.latest_score >= 70 %}text-bg-success{% elif topic.latest_score >= 40 %}text-bg-warning{% else %}text-bg-danger{% endif %}">
+              {{ topic.latest_score }}% • {{ topic.latest_proficiency }}
+            </span>
+          {% else %}
+            <span class="badge bg-light text-dark border">Not Attempted</span>
+          {% endif %}
+        </div>
+
+        <p class="small text-muted mb-3">{{ topic.description }}</p>
+      </div>
+
+      <form method="POST" action="{{ url_for('start_assessment') }}" class="pt-3 border-top" data-loading-text="Preparing quiz...">
+        <input type="hidden" name="topic_id" value="{{ topic.id }}">
+        <div class="mb-2">
+          <label class="form-label small fw-semibold mb-1">Difficulty Level</label>
+          <select name="difficulty" class="form-select form-select-sm">
+            <option value="Beginner">Beginner ({{ topic.beginner_count }} Qs)</option>
+            <option value="Intermediate">Intermediate ({{ topic.intermediate_count }} Qs)</option>
+            <option value="Advanced">Advanced ({{ topic.advanced_count }} Qs)</option>
+          </select>
+        </div>
+        <button type="submit" class="btn btn-ai-primary btn-sm w-100">
+          <i class="bi bi-play-fill me-1"></i>
+          {% if topic.attempt_count > 0 %}Retake Assessment{% else %}Start Assessment{% endif %}
+        </button>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+
+{% if analytics.total_attempts > 0 %}
+<!-- Performance Chart & Recent Attempts -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="saas-card p-4 h-100">
+      <h6 class="fw-bold mb-1">Topic Performance Overview</h6>
+      <small class="text-muted d-block mb-3">Latest verified scores across your assessed topics</small>
+      <div style="height: 230px;">
+        <canvas id="assessmentTopicChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="saas-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Recent Assessment Attempts</h6>
+        <a href="{{ url_for('assessment_history') }}" class="btn btn-sm btn-outline-primary">Full History</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Topic</th>
+              <th>Level</th>
+              <th>Score</th>
+              <th>Proficiency</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in recent_attempts %}
+            <tr>
+              <td class="fw-semibold">{{ item.topic_title }}</td>
+              <td>{{ item.difficulty }}</td>
+              <td class="fw-bold">{{ item.score_percentage }}%</td>
+              <td><span class="badge bg-primary bg-opacity-10 text-primary">{{ item.proficiency_level }}</span></td>
+              <td class="text-end">
+                <a href="{{ url_for('assessment_result', attempt_id=item.id) }}" class="btn btn-sm btn-outline-secondary">Review</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endif %}
+
+<!-- Cross-Branch Topic Exploration -->
+{% if other_topics %}
+<div class="saas-card p-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <h6 class="fw-bold mb-0"><i class="bi bi-compass text-primary me-1"></i> Explore Assessments from Other Branches</h6>
+      <small class="text-muted">You can verify cross-disciplinary skills from any engineering stream</small>
+    </div>
+    <button class="btn btn-sm btn-light border" type="button" data-bs-toggle="collapse" data-bs-target="#otherTopicsGrid">
+      Show / Hide ({{ other_topics|length }})
+    </button>
+  </div>
+  <div class="collapse" id="otherTopicsGrid">
+    <div class="row g-3">
+      {% for ot in other_topics %}
+      <div class="col-md-6 col-lg-4">
+        <form method="POST" action="{{ url_for('start_assessment') }}" class="p-3 rounded-3 border bg-light h-100 d-flex flex-column justify-content-between">
+          <input type="hidden" name="topic_id" value="{{ ot.id }}">
+          <div>
+            <div class="fw-bold small">{{ ot.title }}</div>
+            <div class="text-muted mb-2" style="font-size: 0.75rem;">Skill: {{ ot.mapped_skill_name }}</div>
+          </div>
+          <div class="d-flex gap-2">
+            <select name="difficulty" class="form-select form-select-sm">
+              <option value="Beginner">Beginner</option>
+              <option value="Intermediate">Intermediate</option>
+              <option value="Advanced">Advanced</option>
+            </select>
+            <button type="submit" class="btn btn-sm btn-navy flex-shrink-0">Start</button>
+          </div>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if analytics.total_attempts > 0 %}
+<script>
+  const topicCtx = document.getElementById("assessmentTopicChart");
+  if (topicCtx) {
+    new Chart(topicCtx, {
+      type: "bar",
+      data: {
+        labels: {{ analytics.chart_labels | tojson }},
+        datasets: [{
+          label: "Latest Score %",
+          data: {{ analytics.chart_scores | tojson }},
+          backgroundColor: "#7C3AED",
+          borderRadius: 8
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + "%" } } },
+        plugins: { legend: { display: false } }
+      }
+    });
+  }
+</script>
+{% endif %}
+{% endblock %}

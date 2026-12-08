@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+{% block title %}Assessment History — SkillBridge AI{% endblock %}
+{% block page_heading %}Assessment History &amp; Performance Analytics{% endblock %}
+{% block page_subheading %}Track completed quizzes, score improvements, strongest topics, and areas to strengthen for {{ user.name }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div class="small text-muted">
+    Showing records strictly for active student: <strong>{{ user.name }}</strong> ({{ user.email }})
+  </div>
+  <a href="{{ url_for('assessments_home') }}" class="btn btn-ai-primary btn-sm">
+    <i class="bi bi-plus-circle me-1"></i> Start New Assessment
+  </a>
+</div>
+
+{% if history %}
+<!-- Summary Metrics -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="saas-card kpi-card h-100">
+      <div class="text-muted small fw-semibold">Total Attempts</div>
+      <div class="fs-2 fw-bold mt-1">{{ analytics.total_attempts }}</div>
+      <div class="small text-muted">{{ analytics.topics_assessed }} unique topic(s)</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="saas-card kpi-card h-100">
+      <div class="text-muted small fw-semibold">Average Score</div>
+      <div class="fs-2 fw-bold mt-1 text-primary">{{ analytics.average_score }}%</div>
+      <div class="small text-muted">Across completed quizzes</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="saas-card kpi-card h-100">
+      <div class="text-muted small fw-semibold">Best Score</div>
+      <div class="fs-2 fw-bold mt-1 text-success">{{ analytics.best_score }}%</div>
+      <div class="small text-muted">Highest verified quiz</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="saas-card kpi-card h-100">
+      <div class="text-muted small fw-semibold">Topics to Improve</div>
+      <div class="fs-2 fw-bold mt-1 text-warning">{{ analytics.topics_to_improve|length }}</div>
+      <div class="small text-muted">Scored below 70%</div>
+    </div>
+  </div>
+</div>
+
+<!-- Strongest vs Weakest Topics + Chart -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="saas-card p-4 h-100">
+      <h6 class="fw-bold mb-3">Strongest &amp; Weakest Topics</h6>
+
+      <div class="mb-3">
+        <div class="small fw-bold text-success text-uppercase mb-2" style="font-size: 0.72rem;">Strongest Topics</div>
+        {% if analytics.strongest_topics %}
+          {% for st in analytics.strongest_topics %}
+          <div class="p-2 px-3 rounded-3 mb-2 border" style="background: #ecfdf5; border-color: #a7f3d0 !important;">
+            <div class="d-flex justify-content-between small fw-bold">
+              <span>{{ st.topic_title }}</span>
+              <span class="text-success">{{ st.latest_score }}% ({{ st.latest_proficiency }})</span>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="small text-muted">Complete more quizzes to highlight strengths.</div>
+        {% endif %}
+      </div>
+
+      <div>
+        <div class="small fw-bold text-danger text-uppercase mb-2" style="font-size: 0.72rem;">Recommended for Improvement</div>
+        {% if analytics.weakest_topics %}
+          {% for wt in analytics.weakest_topics %}
+          <div class="p-2 px-3 rounded-3 mb-2 border" style="background: #fef2f2; border-color: #fecaca !important;">
+            <div class="d-flex justify-content-between align-items-center small fw-bold">
+              <span>{{ wt.topic_title }}</span>
+              <span class="text-danger">{{ wt.latest_score }}% ({{ wt.latest_proficiency }})</span>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="small text-success fw-semibold">All assessed topics are at 70% or above!</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="saas-card p-4 h-100">
+      <h6 class="fw-bold mb-1">Topic Performance Comparison</h6>
+      <small class="text-muted d-block mb-3">Latest percentage score per assessed topic</small>
+      <div style="height: 240px;">
+        <canvas id="historyTopicBarChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Full Attempt History Table -->
+<div class="saas-card p-4">
+  <h6 class="fw-bold mb-3">All Completed Attempts</h6>
+  <div class="table-responsive">
+    <table class="table table-hover align-middle small mb-0">
+      <thead class="table-light">
+        <tr>
+          <th>Date</th>
+          <th>Topic</th>
+          <th>Difficulty</th>
+          <th>Correct / Total</th>
+          <th>Score</th>
+          <th>Improvement</th>
+          <th>Proficiency</th>
+          <th>Duration</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for item in history %}
+        <tr>
+          <td class="text-muted">{{ item.completed_at }}</td>
+          <td class="fw-semibold">{{ item.topic_title }}</td>
+          <td>{{ item.difficulty }}</td>
+          <td>{{ item.correct_count }} / {{ item.total_questions }}</td>
+          <td class="fw-bold">{{ item.score_percentage }}%</td>
+          <td>
+            {% if item.improvement_delta is not none %}
+              <span class="badge {% if item.improvement_delta >= 0 %}text-bg-success{% else %}text-bg-warning{% endif %}">
+                {% if item.improvement_delta >= 0 %}+{% endif %}{{ item.improvement_delta }}%
+              </span>
+            {% else %}
+              <span class="text-muted">First attempt</span>
+            {% endif %}
+          </td>
+          <td>
+            <span class="badge {% if item.score_percentage >= 90 %}text-bg-success{% elif item.score_percentage >= 70 %}text-bg-primary{% elif item.score_percentage >= 40 %}text-bg-warning{% else %}text-bg-danger{% endif %}">
+              {{ item.proficiency_level }}
+            </span>
+          </td>
+          <td>{{ item.time_taken_formatted }}</td>
+          <td class="text-end">
+            <a href="{{ url_for('assessment_result', attempt_id=item.id) }}" class="btn btn-sm btn-outline-primary">View Results</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% else %}
+<div class="saas-card p-5 text-center">
+  <i class="bi bi-journal-code display-4 text-primary"></i>
+  <h4 class="fw-bold mt-3">No Assessment History Yet</h4>
+  <p class="text-muted mx-auto" style="max-width: 500px;">
+    You haven't completed a technical assessment yet. Unattempted assessments are never counted as failures—take your first branch quiz to verify your skills!
+  </p>
+  <a href="{{ url_for('assessments_home') }}" class="btn btn-ai-primary">Go to Technical Assessments</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if history %}
+<script>
+  new Chart(document.getElementById("historyTopicBarChart"), {
+    type: "bar",
+    data: {
+      labels: {{ analytics.chart_labels | tojson }},
+      datasets: [{
+        label: "Latest Score %",
+        data: {{ analytics.chart_scores | tojson }},
+        backgroundColor: "#7C3AED",
+        borderRadius: 8
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + "%" } } },
+      plugins: { legend: { display: false } }
+    }
+  });
+</script>
+{% endif %}
+{% endblock %}

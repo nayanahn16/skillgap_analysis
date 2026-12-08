@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}SkillBridge AI — Skill Gap Analysis Platform{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  {% block head_extra %}{% endblock %}
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar Navigation -->
+    <aside class="app-sidebar" id="appSidebar">
+      <a href="{{ url_for('index') }}" class="brand-logo">
+        <div class="brand-icon"><i class="bi bi-compass-fill"></i></div>
+        <div>
+          <div class="fw-bold fs-6 brand-font">SkillBridge AI</div>
+          <div class="small text-info opacity-75" style="font-size: 0.72rem;">Career Readiness Engine</div>
+        </div>
+      </a>
+
+      <nav class="sidebar-nav">
+        <div class="nav-section-label">Overview</div>
+        <a href="{{ url_for('index') }}" class="sidebar-link {% if request.endpoint == 'index' %}active{% endif %}">
+          <i class="bi bi-house-door"></i> Home
+        </a>
+        <a href="{{ url_for('dashboard') }}" class="sidebar-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
+          <i class="bi bi-speedometer2"></i> Dashboard
+        </a>
+
+        <div class="nav-section-label mt-2">Profile &amp; Verification</div>
+        <a href="{{ url_for('student_profile') }}" class="sidebar-link {% if request.endpoint == 'student_profile' %}active{% endif %}">
+          <i class="bi bi-person-vcard"></i> My Profile
+        </a>
+        <a href="{{ url_for('upload_resume') }}" class="sidebar-link {% if request.endpoint == 'upload_resume' %}active{% endif %}">
+          <i class="bi bi-cloud-arrow-up"></i> Resume &amp; Skills
+        </a>
+        <a href="{{ url_for('assessments_home') }}" class="sidebar-link {% if request.endpoint in ('assessments_home', 'take_assessment_quiz', 'assessment_result', 'assessment_history') %}active{% endif %}">
+          <i class="bi bi-patch-check"></i> Skill Assessments
+        </a>
+
+        <div class="nav-section-label mt-2">Career &amp; Skill Gap</div>
+        <a href="{{ url_for('select_roles') }}" class="sidebar-link {% if request.endpoint == 'select_roles' %}active{% endif %}">
+          <i class="bi bi-briefcase"></i> Target Job Roles
+        </a>
+        <a href="{{ url_for('analysis_results') }}" class="sidebar-link {% if request.endpoint == 'analysis_results' %}active{% endif %}">
+          <i class="bi bi-diagram-3"></i> Skill Gap Report
+        </a>
+        <a href="{{ url_for('progress_tracking') }}" class="sidebar-link {% if request.endpoint == 'progress_tracking' %}active{% endif %}">
+          <i class="bi bi-graph-up-arrow"></i> Readiness Analytics
+        </a>
+
+        <div class="nav-section-label mt-2">Projects &amp; Learning</div>
+        <a href="{{ url_for('my_learning_roadmap') }}" class="sidebar-link {% if request.endpoint in ('my_learning_roadmap', 'learning_roadmap') %}active{% endif %}">
+          <i class="bi bi-map"></i> Learning Roadmap
+        </a>
+        <a href="{{ url_for('projects_catalog') }}" class="sidebar-link {% if request.endpoint in ('projects_catalog', 'project_detail') %}active{% endif %}">
+          <i class="bi bi-cpu"></i> Project Picks
+        </a>
+        <a href="{{ url_for('my_projects') }}" class="sidebar-link {% if request.endpoint == 'my_projects' %}active{% endif %}">
+          <i class="bi bi-folder-check"></i> My Projects
+        </a>
+        <a href="{{ url_for('learning_resources_page') }}" class="sidebar-link {% if request.endpoint in ('learning_resources_page', 'course_recommendations') %}active{% endif %}">
+          <i class="bi bi-collection-play"></i> Learning Resources
+        </a>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="small text-white-50 mb-1">Active Student Profile</div>
+        {% if active_user %}
+        <div class="fw-semibold text-white small text-truncate">{{ active_user.name }}</div>
+        <div class="text-info opacity-75 text-truncate" style="font-size: 0.75rem;">{{ active_user.branch }} • Sem {{ active_user.current_semester or 6 }}</div>
+        {% endif %}
+        <div class="d-flex gap-2 mt-2">
+          <a href="{{ url_for('student_profile') }}" class="btn btn-sm btn-info text-dark fw-semibold flex-grow-1">
+            <i class="bi bi-pencil-square me-1"></i> Edit Profile
+          </a>
+          <button class="btn btn-sm btn-outline-info" data-bs-toggle="modal" data-bs-target="#newProfileModal" title="Create New Student Profile">
+            <i class="bi bi-person-plus"></i>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Panel -->
+    <div class="app-main">
+      <header class="app-topbar">
+        <div class="d-flex align-items-center gap-3">
+          <button class="btn btn-outline-secondary d-lg-none" id="sidebarToggle" type="button" aria-label="Toggle menu">
+            <i class="bi bi-list"></i>
+          </button>
+          <div>
+            <h5 class="mb-0 fw-bold">{% block page_heading %}Dashboard{% endblock %}</h5>
+            <div class="small text-muted d-none d-sm-block">{% block page_subheading %}AI-Powered Engineering Career Readiness{% endblock %}</div>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+          <a href="{{ url_for('hr_login') }}" class="btn btn-outline-primary btn-sm px-3 py-2 d-none d-sm-inline-flex align-items-center">
+            <i class="bi bi-building-check me-1"></i> HR Portal
+          </a>
+          {% if all_users %}
+          <div class="dropdown">
+            <button class="btn btn-light border dropdown-toggle btn-sm px-3 py-2" type="button" data-bs-toggle="dropdown">
+              <i class="bi bi-person-circle text-primary me-1"></i>
+              <span class="d-none d-md-inline">{{ active_user.name if active_user else 'Select Student' }}</span>
+            </button>
+            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+              <li class="dropdown-header">Switch Demo / Student Profile</li>
+              {% for u in all_users %}
+              <li>
+                <a class="dropdown-item {% if active_user and u.id == active_user.id %}active{% endif %}" href="{{ url_for('switch_profile', user_id=u.id) }}">
+                  <div class="fw-semibold">{{ u.name }}</div>
+                  <small class="opacity-75">{{ u.branch }}</small>
+                </a>
+              </li>
+              {% endfor %}
+              <li><hr class="dropdown-divider"></li>
+              <li>
+                <button class="dropdown-item text-primary fw-semibold" data-bs-toggle="modal" data-bs-target="#newProfileModal">
+                  <i class="bi bi-plus-circle me-1"></i> Create New Profile
+                </button>
+              </li>
+            </ul>
+          </div>
+          {% endif %}
+          <a href="{{ url_for('upload_resume') }}" class="btn btn-ai-primary btn-sm">
+            <i class="bi bi-upload me-1"></i> Upload Resume
+          </a>
+        </div>
+      </header>
+
+      <main class="app-content">
+        <!-- Clean 5-Step Student Journey Bar -->
+        <nav class="workflow-stepper mb-3" aria-label="Workflow steps">
+          {% for ep, label, icon, group_eps in [
+            ('student_profile', '1. Profile & Skills', 'bi-person-vcard', ['student_profile', 'upload_resume']),
+            ('assessments_home', '2. Verify Skills', 'bi-patch-check', ['assessments_home', 'take_assessment_quiz', 'assessment_result', 'assessment_history']),
+            ('analysis_results', '3. Skill Gap', 'bi-diagram-3', ['select_roles', 'analysis_results']),
+            ('projects_catalog', '4. Projects', 'bi-cpu', ['projects_catalog', 'project_detail', 'my_projects']),
+            ('my_learning_roadmap', '5. Roadmap & Progress', 'bi-map', ['my_learning_roadmap', 'learning_roadmap', 'progress_tracking', 'learning_resources_page', 'course_recommendations'])
+          ] %}
+          <a href="{{ url_for(ep) }}" class="workflow-step {% if request.endpoint in group_eps %}active{% endif %}">
+            <i class="bi {{ icon }}"></i> <span>{{ label }}</span>
+          </a>
+          {% endfor %}
+        </nav>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, message in messages %}
+              <div class="alert alert-{{ category }} alert-dismissible fade show shadow-sm border-0 mb-3" role="alert">
+                {{ message }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+              </div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <!-- Live Toast Container -->
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" id="toastContainer" style="z-index: 1090;"></div>
+
+  <!-- Create Student Profile Modal -->
+  <div class="modal fade" id="newProfileModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <form class="modal-content border-0 shadow" method="POST" action="{{ url_for('create_profile') }}">
+        <div class="modal-header bg-dark text-white">
+          <h5 class="modal-title fw-bold"><i class="bi bi-person-plus me-2 text-info"></i>Create Student Profile</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Full Name</label>
+            <input type="text" name="name" class="form-control" placeholder="e.g., Rohan Verma" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Email</label>
+            <input type="email" name="email" class="form-control" placeholder="e.g., rohan@college.edu" required>
+          </div>
+          <div class="row g-3">
+            <div class="col-md-12">
+              <label class="form-label fw-semibold">Engineering Branch</label>
+              <select name="branch" class="form-select">
+                {% for b in nav_branches %}
+                <option value="{{ b.name }}">{{ b.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Current Semester</label>
+              <select name="current_semester" class="form-select">
+                {% for sem in range(1, 9) %}
+                <option value="{{ sem }}" {% if sem == 6 %}selected{% endif %}>Semester {{ sem }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold">Graduation Year</label>
+              <input type="number" name="graduation_year" class="form-control" value="2026" min="2020" max="2034">
+            </div>
+          </div>
+          <div class="mt-3">
+            <label class="form-label fw-semibold">College / University</label>
+            <input type="text" name="college" class="form-control" placeholder="Optional">
+          </div>
+        </div>
+        <div class="modal-footer bg-light">
+          <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-ai-primary">Create &amp; Start</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

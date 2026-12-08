@@ -1,0 +1,27 @@
+# Python bytecode & caches
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments & env secrets
+venv/
+.venv/
+env/
+.env
+
+# Runtime SQLite database (auto-initialized on startup)
+database/*.db
+database/*.db-journal
+database/*.db-wal
+database/*.db-shm
+
+# User-uploaded resumes (keep curated sample resumes)
+uploads/*
+!uploads/sample_resume_datascience.pdf
+!uploads/sample_resume_fullstack.docx
+
+# IDE & OS artifacts
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

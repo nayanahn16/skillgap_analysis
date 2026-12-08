@@ -1,0 +1,210 @@
+{% extends "hr/hr_base.html" %}
+{% block title %}HR Dashboard — SkillBridge AI{% endblock %}
+{% block page_heading %}HR Recruiter Dashboard{% endblock %}
+{% block page_subheading %}Overview of demo vacancies, illustrative candidate screening, and session shortlists{% endblock %}
+
+{% block content %}
+<!-- Welcome Hero Banner -->
+<div class="saas-card p-4 mb-4 text-white border-0" style="background: linear-gradient(120deg, #0b132b 0%, #142142 58%, #4c1d95 100%);">
+  <div class="row align-items-center g-3">
+    <div class="col-lg-8">
+      <div class="d-flex flex-wrap gap-2 mb-2">
+        {% set hr_prof = session.get('hr_profile', {}) %}
+        <span class="badge bg-info bg-opacity-25 text-info px-3 py-1">
+          <i class="bi bi-person-badge me-1"></i> {{ hr_prof.get('name', 'HR Recruiter') }} • {{ hr_prof.get('company', 'Hiring Partner') }}
+        </span>
+      </div>
+      <h3 class="fw-bold mb-1">Welcome to SkillBridge AI HR Portal.</h3>
+      <p class="text-white-50 small mb-0">
+        Manage active engineering job vacancies, inspect candidate skill-match profiles, post new openings, and shortlist top talent.
+      </p>
+    </div>
+    <div class="col-lg-4 d-flex flex-wrap justify-content-lg-end gap-2">
+      <a href="{{ url_for('hr_jobs') }}" class="btn btn-outline-light btn-sm px-3 py-2">
+        <i class="bi bi-plus-circle me-1"></i> Post / View Jobs
+      </a>
+      <a href="{{ url_for('hr_screening') }}" class="btn btn-ai-primary btn-sm px-3 py-2">
+        <i class="bi bi-file-earmark-person me-1"></i> Screen Candidates
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- 4 Demo KPI Cards -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="saas-card kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted small fw-semibold">Total Jobs</div>
+          <div class="fs-2 fw-bold mt-1">{{ total_jobs }}</div>
+          <div class="small text-muted">Active vacancies</div>
+        </div>
+        <div class="kpi-icon bg-soft-blue"><i class="bi bi-briefcase-fill"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="saas-card kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted small fw-semibold">Total Candidates</div>
+          <div class="fs-2 fw-bold mt-1">{{ total_candidates }}</div>
+          <div class="small text-muted">Applicant profiles</div>
+        </div>
+        <div class="kpi-icon bg-soft-purple"><i class="bi bi-people-fill"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="saas-card kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted small fw-semibold">Resumes Screened</div>
+          <div class="fs-2 fw-bold mt-1 text-primary">{{ resumes_screened }}</div>
+          <div class="small text-muted">Evaluated</div>
+        </div>
+        <div class="kpi-icon bg-soft-yellow"><i class="bi bi-file-earmark-check-fill"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="saas-card kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted small fw-semibold">Shortlisted</div>
+          <div class="fs-2 fw-bold mt-1 text-success">{{ shortlisted_count }}</div>
+          <div class="small text-muted">Selected in session</div>
+        </div>
+        <div class="kpi-icon bg-soft-green"><i class="bi bi-star-fill"></i></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Lightweight Visual Charts (Demo Data) -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="saas-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h6 class="fw-bold mb-0">Hiring Pipeline Overview</h6>
+          <small class="text-muted">Vacancies, candidates, screened &amp; shortlisted</small>
+        </div>
+      </div>
+      <div style="height: 230px;">
+        <canvas id="hrPipelineChart"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="saas-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h6 class="fw-bold mb-0">Candidate Match Score Tiers</h6>
+          <small class="text-muted">Skill match distribution across vacancies</small>
+        </div>
+      </div>
+      <div style="height: 230px;">
+        <canvas id="hrScoreDoughnut"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Open Vacancies & Recent Shortlist Preview -->
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="saas-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0"><i class="bi bi-briefcase text-primary me-1"></i> Active Job Vacancies ({{ total_jobs }})</h6>
+        <a href="{{ url_for('hr_jobs') }}" class="btn btn-sm btn-outline-primary">Manage Jobs</a>
+      </div>
+      <div class="list-group list-group-flush">
+        {% for j in jobs %}
+        <div class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center gap-2">
+          <div>
+            <div class="fw-bold small">
+              {{ j.title }}
+              {% if j.is_custom %}<span class="badge bg-soft-purple ms-1">Posted in Demo</span>{% endif %}
+            </div>
+            <div class="text-muted" style="font-size: 0.75rem;">{{ j.company }} • {{ j.location }}</div>
+          </div>
+          <a href="{{ url_for('hr_screening', job=j.title) }}" class="btn btn-sm btn-navy">View Candidates</a>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="saas-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0"><i class="bi bi-star-fill text-warning me-1"></i> Shortlisted Candidates ({{ shortlisted_count }})</h6>
+        <a href="{{ url_for('hr_shortlisted') }}" class="btn btn-sm btn-outline-success">View All</a>
+      </div>
+      {% if shortlisted_candidates %}
+      <div class="list-group list-group-flush">
+        {% for c in shortlisted_candidates %}
+        <div class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center gap-2">
+          <div>
+            <div class="fw-bold small">{{ c.name }}</div>
+            <div class="text-muted" style="font-size: 0.75rem;">{{ c.job_applied }} • {{ c.branch }}</div>
+          </div>
+          <div class="d-flex align-items-center gap-2">
+            <span class="badge bg-soft-green fw-bold">{{ c.match_score }}% Match</span>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="small text-muted mb-0">No candidates currently shortlisted. Visit Resume Screening to select candidates.</p>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  new Chart(document.getElementById("hrPipelineChart"), {
+    type: "bar",
+    data: {
+      labels: ["Total Jobs", "Total Candidates", "Resumes Screened", "Shortlisted"],
+      datasets: [{
+        label: "Demo Count",
+        data: [{{ total_jobs }}, {{ total_candidates }}, {{ resumes_screened }}, {{ shortlisted_count }}],
+        backgroundColor: ["#0ea5e9", "#7c3aed", "#f59e0b", "#10b981"],
+        borderRadius: 8
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { y: { beginAtZero: true, ticks: { stepSize: 2 } } },
+      plugins: { legend: { display: false } }
+    }
+  });
+
+  const highMatch = {{ candidates | selectattr('match_score', 'ge', 80) | list | length }};
+  const midMatch = {{ candidates | selectattr('match_score', 'ge', 65) | selectattr('match_score', 'lt', 80) | list | length }};
+  const lowMatch = {{ candidates | selectattr('match_score', 'lt', 65) | list | length }};
+  new Chart(document.getElementById("hrScoreDoughnut"), {
+    type: "doughnut",
+    data: {
+      labels: ["80%+ Strong Demo Fit", "65–79% Moderate Fit", "<65% Developing"],
+      datasets: [{
+        data: [highMatch, midMatch, lowMatch],
+        backgroundColor: ["#10b981", "#38bdf8", "#f59e0b"],
+        borderWidth: 0
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      cutout: "64%",
+      plugins: { legend: { position: "bottom" } }
+    }
+  });
+</script>
+{% endblock %}

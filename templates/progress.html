@@ -1,0 +1,205 @@
+{% extends "base.html" %}
+{% block title %}Job Readiness &amp; Progress Tracking — SkillBridge AI{% endblock %}
+{% block page_heading %}Job Readiness &amp; Progress Dashboard{% endblock %}
+{% block page_subheading %}Visual analytics for overall skill coverage, learning progress, and historical readiness{% endblock %}
+
+{% block content %}
+{% if analysis and progress %}
+<!-- Readiness Categories Guide -->
+<div class="saas-card p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h5 class="fw-bold mb-0">Job Readiness Level: <span class="text-primary">{{ analysis.readiness_level }}</span> ({{ analysis.coverage_percentage }}%)</h5>
+      <small class="text-muted">Target Role: {{ analysis.role_title }} • Evaluated on {{ analysis.created_at }}</small>
+    </div>
+    <a href="{{ url_for('learning_roadmap', analysis_id=analysis.id) }}" class="btn btn-ai-primary btn-sm">
+      <i class="bi bi-check2-square me-1"></i> Update Roadmap Checkboxes
+    </a>
+  </div>
+
+  <div class="row g-2 mb-3">
+    {% for label, rng, active_cond, cls in [
+      ('Beginner', '0–30%', analysis.coverage_percentage <= 30, 'border-danger bg-soft-red'),
+      ('Developing', '31–60%', analysis.coverage_percentage > 30 and analysis.coverage_percentage <= 60, 'border-warning bg-soft-yellow'),
+      ('Intermediate', '61–80%', analysis.coverage_percentage > 60 and analysis.coverage_percentage <= 80, 'border-info bg-soft-blue'),
+      ('Job Ready', '81–100%', analysis.coverage_percentage > 80, 'border-success bg-soft-green')
+    ] %}
+    <div class="col-6 col-md-3">
+      <div class="p-3 rounded-3 border text-center {% if active_cond %}{{ cls }} border-2 shadow-sm{% else %}bg-light text-muted{% endif %}">
+        <div class="fw-bold small">{{ label }}</div>
+        <div style="font-size: 0.78rem;">{{ rng }}</div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <div class="alert alert-light border small text-muted mb-0">
+    <i class="bi bi-shield-check text-primary me-1"></i>
+    <strong>Transparency Disclaimer:</strong> This percentage is an estimated skill coverage indicator calculated from our curated local role-skill database and your profile skills. It helps guide learning and is <strong>not a guarantee of employment</strong>.
+  </div>
+</div>
+
+<!-- Charts Row 1: Readiness Doughnut & Stage Progress Bar -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="saas-card p-4 h-100">
+      <h6 class="fw-bold mb-1">Matched vs Missing Skills</h6>
+      <small class="text-muted d-block mb-3">Skill coverage composition for {{ analysis.role_title }}</small>
+      <div style="height: 240px;">
+        <canvas id="progressDoughnut"></canvas>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="saas-card p-4 h-100">
+      <h6 class="fw-bold mb-1">Learning Roadmap Progress by Stage</h6>
+      <small class="text-muted d-block mb-3">
+        Overall completion: <strong>{{ progress.progress_percentage }}%</strong> ({{ progress.completed_hours }} of {{ progress.total_hours }} hrs completed)
+      </small>
+      <div style="height: 240px;">
+        <canvas id="stageProgressBar"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Stage Bars + History Comparison -->
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="saas-card p-4 h-100">
+      <h6 class="fw-bold mb-3">Stage-Wise Task Breakdown</h6>
+      {% for stage_name, st in progress.stages.items() %}
+      <div class="mb-3">
+        <div class="d-flex justify-content-between small fw-semibold mb-1">
+          <span>{{ stage_name }}</span>
+          <span>{{ st.completed }}/{{ st.total }} ({{ st.percentage }}%)</span>
+        </div>
+        <div class="progress" style="height: 10px;">
+          <div class="progress-bar" role="progressbar" style="width: {{ st.percentage }}%; background: linear-gradient(90deg, #0ea5e9, #7c3aed);"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="saas-card p-4 h-100">
+      <h6 class="fw-bold mb-1">Analysis History Readiness Comparison</h6>
+      <small class="text-muted d-block mb-3">Skill coverage across your evaluated roles &amp; iterations</small>
+      <div style="height: 220px;">
+        <canvas id="historyBarChart"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Phase 3 Progress Integration: Projects & Adaptive Roadmap -->
+<div class="row g-4 mt-1">
+  <div class="col-md-6">
+    <div class="saas-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0"><i class="bi bi-folder-check text-success me-1"></i> My Projects Portfolio Progress</h6>
+        <a href="{{ url_for('my_projects') }}" class="btn btn-sm btn-outline-primary">Open Tracker</a>
+      </div>
+      <p class="small text-muted mb-3">
+        {{ my_projects_stats.completed }} of {{ my_projects_stats.total }} saved/custom projects completed ({{ my_projects_stats.in_progress }} in progress).
+      </p>
+      <div class="d-flex justify-content-between small fw-semibold mb-1">
+        <span>Project Completion Rate</span>
+        <span class="text-success">{{ my_projects_stats.completion_percentage }}%</span>
+      </div>
+      <div class="progress" style="height: 10px;">
+        <div class="progress-bar bg-success" style="width: {{ my_projects_stats.completion_percentage }}%;"></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6">
+    <div class="saas-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-2">
+        <h6 class="fw-bold mb-0"><i class="bi bi-map text-primary me-1"></i> Adaptive Personal Roadmap Progress</h6>
+        <a href="{{ url_for('my_learning_roadmap') }}" class="btn btn-sm btn-outline-primary">Open Roadmap</a>
+      </div>
+      <p class="small text-muted mb-3">
+        {{ my_roadmap_summary.completed_topics }} of {{ my_roadmap_summary.total_topics }} Beginner/Intermediate/Advanced topics completed.
+      </p>
+      <div class="d-flex justify-content-between small fw-semibold mb-1">
+        <span>Adaptive Roadmap Completion</span>
+        <span class="text-primary">{{ my_roadmap_summary.progress_percentage }}%</span>
+      </div>
+      <div class="progress" style="height: 10px;">
+        <div class="progress-bar" style="width: {{ my_roadmap_summary.progress_percentage }}%; background: linear-gradient(90deg, #0ea5e9, #7c3aed);"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="saas-card p-5 text-center">
+  <h4 class="fw-bold">No Readiness Data Available</h4>
+  <p class="text-muted">Upload your resume and run an analysis to track your job readiness and roadmap progress.</p>
+  <a href="{{ url_for('upload_resume') }}" class="btn btn-ai-primary">Get Started</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if analysis and progress %}
+<script>
+  new Chart(document.getElementById("progressDoughnut"), {
+    type: "doughnut",
+    data: {
+      labels: ["Matched", "Partial", "Missing"],
+      datasets: [{
+        data: [{{ analysis.matched_count }}, {{ analysis.partial_count }}, {{ analysis.missing_count }}],
+        backgroundColor: ["#10B981", "#F59E0B", "#EF4444"],
+        borderWidth: 0
+      }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, cutout: "66%", plugins: { legend: { position: "bottom" } } }
+  });
+
+  new Chart(document.getElementById("stageProgressBar"), {
+    type: "bar",
+    data: {
+      labels: ["Stage 1: Beginner", "Stage 2: Intermediate", "Stage 3: Advanced"],
+      datasets: [{
+        label: "Completion %",
+        data: [
+          {{ progress.stages['Stage 1: Beginner']['percentage'] }},
+          {{ progress.stages['Stage 2: Intermediate']['percentage'] }},
+          {{ progress.stages['Stage 3: Advanced']['percentage'] }}
+        ],
+        backgroundColor: ["#38BDF8", "#8B5CF6", "#10B981"],
+        borderRadius: 8
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + "%" } } },
+      plugins: { legend: { display: false } }
+    }
+  });
+
+  const histLabels = [{% for h in history|reverse %}"{{ h.role_title }}"{% if not loop.last %}, {% endif %}{% endfor %}];
+  const histScores = [{% for h in history|reverse %}{{ h.coverage_percentage }}{% if not loop.last %}, {% endif %}{% endfor %}];
+  new Chart(document.getElementById("historyBarChart"), {
+    type: "bar",
+    data: {
+      labels: histLabels,
+      datasets: [{
+        label: "Coverage %",
+        data: histScores,
+        backgroundColor: "#7C3AED",
+        borderRadius: 8
+      }]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + "%" } } },
+      plugins: { legend: { display: false } }
+    }
+  });
+</script>
+{% endif %}
+{% endblock %}

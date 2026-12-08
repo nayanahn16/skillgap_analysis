@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% block title %}Project Recommendations — SkillBridge AI{% endblock %}
+{% block page_heading %}Smart Engineering Project Recommendations{% endblock %}
+{% block page_subheading %}Personalized projects matched to your {{ rec_context.branch.short_label }} branch, Semester {{ rec_context.semester }}, skill gaps, and assessment scores{% endblock %}
+
+{% block content %}
+<!-- Hero Banner -->
+<div class="saas-card p-4 mb-4 text-white border-0" style="background: linear-gradient(120deg, #0b132b 0%, #142142 58%, #312e81 100%);">
+  <div class="row align-items-center g-3">
+    <div class="col-lg-8">
+      <div class="d-flex flex-wrap gap-2 mb-2">
+        <span class="badge bg-info bg-opacity-25 text-info px-3 py-1">
+          <i class="bi bi-cpu-fill me-1"></i> Project Explorer • {{ rec_context.branch.name }}
+        </span>
+        <span class="badge bg-white bg-opacity-10 text-white px-3 py-1">
+          Readiness Target: {{ rec_context.target_difficulty }} (Sem {{ rec_context.semester }})
+        </span>
+        {% if rec_context.preferred_role %}
+        <span class="badge bg-white bg-opacity-10 text-white px-3 py-1">
+          Role Focus: {{ rec_context.preferred_role }}
+        </span>
+        {% endif %}
+      </div>
+      <h3 class="fw-bold mb-1">Build Projects That Close Your Skill Gaps</h3>
+      <p class="text-white-50 small mb-0">
+        Recommendations use deterministic multi-factor matching across your branch skills,
+        {% if rec_context.missing_skills %}{{ rec_context.missing_skills|length }} missing/gap skill(s),{% endif %}
+        {% if rec_context.weak_topics %}{{ rec_context.weak_topics|length }} low-scoring assessment topic(s),{% endif %}
+        and your saved career interests. Explore any of the 9 engineering branches below.
+      </p>
+    </div>
+    <div class="col-lg-4 d-flex flex-wrap justify-content-lg-end gap-2">
+      <a href="{{ url_for('my_projects') }}" class="btn btn-outline-light btn-sm px-3 py-2">
+        <i class="bi bi-folder-check me-1"></i> My Projects ({{ my_stats.total }})
+      </a>
+      <a href="{{ url_for('my_learning_roadmap') }}" class="btn btn-ai-primary btn-sm px-3 py-2">
+        <i class="bi bi-map me-1"></i> My Learning Roadmap
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Top Personalized Picks -->
+{% if branch_filter == 'ALL' and difficulty_filter == 'ALL' and not search_query and top_recommended %}
+<div class="mb-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h5 class="fw-bold mb-0"><i class="bi bi-stars text-primary me-1"></i> Top Personalized Picks for {{ user.name }}</h5>
+      <small class="text-muted">Ranked by alignment with your {{ rec_context.branch.short_label }} branch, missing skills, and assessment analytics</small>
+    </div>
+    <span class="badge bg-soft-purple px-3 py-2">Showing top {{ top_recommended|length }}</span>
+  </div>
+
+  <div class="row g-3">
+    {% for proj in top_recommended[:3] %}
+    <div class="col-lg-4">
+      <div class="saas-card p-4 h-100 d-flex flex-column justify-content-between border-primary border-opacity-25">
+        <div>
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <span class="badge bg-soft-blue">{{ proj.branch_short }}</span>
+            <div class="d-flex gap-1">
+              <span class="badge {% if proj.difficulty == 'Beginner' %}bg-soft-green{% elif proj.difficulty == 'Intermediate' %}bg-soft-yellow{% else %}bg-soft-red{% endif %}">
+                {{ proj.difficulty }}
+              </span>
+              <span class="badge bg-primary text-white">Score {{ proj.match_score }}</span>
+            </div>
+          </div>
+
+          <h6 class="fw-bold mb-2">
+            <a href="{{ url_for('project_detail', identifier=proj.slug) }}" class="text-decoration-none text-dark">
+              {{ proj.title }}
+            </a>
+          </h6>
+          <p class="small text-muted mb-3">{{ proj.short_description }}</p>
+
+          <div class="p-2 rounded-3 bg-light border mb-3">
+            <div class="fw-semibold text-primary mb-1" style="font-size: 0.74rem;">
+              <i class="bi bi-lightbulb-fill me-1"></i> Why Recommended
+            </div>
+            <ul class="mb-0 ps-3 small text-muted" style="font-size: 0.76rem;">
+              {% for reason in proj.recommendation_reasons[:2] %}
+              <li>{{ reason }}</li>
+              {% endfor %}
+            </ul>
+          </div>
+
+          <div class="mb-3">
+            <div class="text-muted fw-semibold mb-1" style="font-size: 0.72rem;">Skills Gained &amp; Tools</div>
+            <div class="d-flex flex-wrap gap-1">
+              {% for sk in proj.gained_skills[:4] %}
+              <span class="badge bg-soft-green" style="font-size: 0.7rem;">+ {{ sk }}</span>
+              {% endfor %}
+              {% for tl in proj.tools[:2] %}
+              <span class="badge bg-light text-dark border" style="font-size: 0.7rem;">{{ tl }}</span>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+
+        <div class="pt-3 border-top d-flex justify-content-between align-items-center gap-2">
+          <span class="small text-muted"><i class="bi bi-clock me-1"></i> {{ proj.estimated_duration }}</span>
+          <div class="d-flex gap-2">
+            <a href="{{ url_for('project_detail', identifier=proj.slug) }}" class="btn btn-sm btn-outline-primary">Details</a>
+            {% if proj.is_saved %}
+            <a href="{{ url_for('my_projects') }}" class="btn btn-sm btn-success"><i class="bi bi-check2 me-1"></i>Saved</a>
+            {% else %}
+            <form method="POST" action="{{ url_for('save_my_project') }}">
+              <input type="hidden" name="catalog_project_id" value="{{ proj.id }}">
+              <input type="hidden" name="next" value="{{ request.full_path }}">
+              <button type="submit" class="btn btn-sm btn-ai-primary"><i class="bi bi-bookmark-plus me-1"></i>Save</button>
+            </form>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endif %}
+
+<!-- Filter Bar -->
+<div class="saas-card p-3 mb-4">
+  <form method="GET" action="{{ url_for('projects_catalog') }}" class="row g-2 align-items-end">
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold mb-1">Engineering Branch</label>
+      <select name="branch" class="form-select form-select-sm">
+        <option value="ALL" {% if branch_filter == 'ALL' %}selected{% endif %}>All Branches ({{ total_catalog_count }})</option>
+        {% for b in branches %}
+        <option value="{{ b.code }}" {% if branch_filter == b.code %}selected{% endif %}>
+          {{ b.name }}{% if rec_context.branch_code == b.code %} (My Branch){% endif %}
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold mb-1">Difficulty Level</label>
+      <select name="difficulty" class="form-select form-select-sm">
+        <option value="ALL" {% if difficulty_filter == 'ALL' %}selected{% endif %}>All Levels</option>
+        {% for d in valid_difficulties %}
+        <option value="{{ d }}" {% if difficulty_filter == d %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold mb-1">Search Keyword / Skill / Tool</label>
+      <input type="text" name="q" value="{{ search_query }}" class="form-control form-control-sm" placeholder="e.g., Python, ANSYS, Verilog, SCADA, React...">
+    </div>
+    <div class="col-md-3 d-flex gap-2">
+      <button type="submit" class="btn btn-sm btn-ai-primary flex-grow-1">
+        <i class="bi bi-funnel me-1"></i> Filter
+      </button>
+      <a href="{{ url_for('projects_catalog', branch=rec_context.branch_code) }}" class="btn btn-sm btn-outline-secondary" title="Filter to my branch">My Branch</a>
+      <a href="{{ url_for('projects_catalog') }}" class="btn btn-sm btn-light border">Reset</a>
+    </div>
+  </form>
+</div>
+
+<!-- Full Project Catalog -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="fw-bold mb-0">Engineering Project Catalog ({{ projects|length }})</h5>
+  <span class="small text-muted">Beginner • Intermediate • Advanced across all 9 branches</span>
+</div>
+
+{% if projects %}
+<div class="row g-3">
+  {% for proj in projects %}
+  <div class="col-md-6 col-xl-4">
+    <div class="saas-card p-4 h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <span class="badge bg-soft-purple">{{ proj.branch_short }}</span>
+          <div class="d-flex align-items-center gap-1">
+            <span class="badge {% if proj.difficulty == 'Beginner' %}bg-soft-green{% elif proj.difficulty == 'Intermediate' %}bg-soft-yellow{% else %}bg-soft-red{% endif %}">
+              {{ proj.difficulty }}
+            </span>
+            {% if proj.is_recommended %}
+            <span class="badge bg-soft-blue" title="Personalized match score">Match {{ proj.match_score }}</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <h6 class="fw-bold mb-2">
+          <a href="{{ url_for('project_detail', identifier=proj.slug) }}" class="text-decoration-none text-dark">
+            {{ proj.title }}
+          </a>
+        </h6>
+        <p class="small text-muted mb-3">{{ proj.short_description }}</p>
+
+        <div class="mb-2">
+          <div class="text-muted fw-semibold mb-1" style="font-size: 0.72rem;">Required Skills</div>
+          <div class="d-flex flex-wrap gap-1">
+            {% for sk in proj.required_skills %}
+              {% if sk in proj.matched_skills %}
+              <span class="badge text-bg-success" style="font-size: 0.69rem;"><i class="bi bi-check2 me-1"></i>{{ sk }}</span>
+              {% else %}
+              <span class="badge bg-light text-dark border" style="font-size: 0.69rem;">{{ sk }}</span>
+              {% endif %}
+            {% endfor %}
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <div class="text-muted fw-semibold mb-1" style="font-size: 0.72rem;">Skills You Gain &amp; Tools</div>
+          <div class="d-flex flex-wrap gap-1">
+            {% for sk in proj.gained_skills[:3] %}
+            <span class="badge bg-soft-blue" style="font-size: 0.69rem;">+ {{ sk }}</span>
+            {% endfor %}
+            {% for tl in proj.tools[:3] %}
+            <span class="badge bg-light text-secondary border" style="font-size: 0.69rem;">{{ tl }}</span>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-top d-flex justify-content-between align-items-center gap-2">
+        <span class="small text-muted"><i class="bi bi-clock me-1"></i> {{ proj.estimated_duration }}</span>
+        <div class="d-flex gap-2">
+          <a href="{{ url_for('project_detail', identifier=proj.slug) }}" class="btn btn-sm btn-outline-primary">View Details</a>
+          {% if proj.is_saved %}
+          <a href="{{ url_for('my_projects') }}" class="btn btn-sm btn-success"><i class="bi bi-check2 me-1"></i>Saved</a>
+          {% else %}
+          <form method="POST" action="{{ url_for('save_my_project') }}">
+            <input type="hidden" name="catalog_project_id" value="{{ proj.id }}">
+            <input type="hidden" name="next" value="{{ request.full_path }}">
+            <button type="submit" class="btn btn-sm btn-navy"><i class="bi bi-bookmark-plus me-1"></i>Save</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="saas-card p-5 text-center">
+  <i class="bi bi-search display-5 text-muted"></i>
+  <h5 class="fw-bold mt-3">No Projects Matched Your Filters</h5>
+  <p class="text-muted small">Try clearing your keyword or resetting the branch/difficulty filters.</p>
+  <a href="{{ url_for('projects_catalog') }}" class="btn btn-ai-primary btn-sm">Show All {{ total_catalog_count }} Projects</a>
+</div>
+{% endif %}
+{% endblock %}

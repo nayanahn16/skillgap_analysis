@@ -1,0 +1,510 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — SkillBridge AI{% endblock %}
+{% block page_heading %}Student Career Dashboard{% endblock %}
+{% block page_subheading %}Welcome back, {{ user.name }} — track your skills, gaps, courses, and readiness{% endblock %}
+
+{% block content %}
+<!-- Welcome Hero Banner -->
+<div class="saas-card p-4 mb-4 text-white border-0" style="background: linear-gradient(120deg, #0b132b 0%, #142142 58%, #312e81 100%);">
+  <div class="row align-items-center g-3">
+    <div class="col-lg-8">
+      <div class="d-flex flex-wrap gap-2 mb-2">
+        <span class="badge bg-info bg-opacity-25 text-info px-3 py-1">
+          <i class="bi bi-mortarboard-fill me-1"></i> {{ user.branch }} • Semester {{ user.current_semester or 6 }} • Class of {{ user.graduation_year }}
+        </span>
+        {% if user.college %}
+        <span class="badge bg-white bg-opacity-10 text-white px-3 py-1">
+          <i class="bi bi-building me-1"></i> {{ user.college }}
+        </span>
+        {% endif %}
+      </div>
+      <h3 class="fw-bold mb-1">Welcome, {{ user.name }}!</h3>
+      <p class="text-white-50 mb-0 small">
+        {% if analysis %}
+          Targeting <strong class="text-white">{{ analysis.role_title }}</strong>
+          {% if recommended_career_path and recommended_career_path != analysis.role_title %}(Recommended Path: {{ recommended_career_path }}){% endif %}.
+          Estimated skill coverage: <strong class="text-info">{{ analysis.coverage_percentage }}%</strong> ({{ analysis.readiness_level }}).
+        {% else %}
+          Target Career Path: <strong class="text-white">{{ recommended_career_path }}</strong>. Upload your resume or add skills to compute your gap score.
+        {% endif %}
+      </p>
+    </div>
+    <div class="col-lg-4 d-flex flex-wrap justify-content-lg-end gap-2">
+      <a href="{{ url_for('student_profile') }}" class="btn btn-outline-info btn-sm px-3 py-2">
+        <i class="bi bi-person-vcard me-1"></i> Student Profile
+      </a>
+      <a href="{{ url_for('upload_resume') }}" class="btn btn-outline-light btn-sm px-3 py-2">
+        <i class="bi bi-file-earmark-text me-1"></i> Update Skills
+      </a>
+      <a href="{{ url_for('select_roles') }}" class="btn btn-ai-primary btn-sm px-3 py-2">
+        <i class="bi bi-play-circle me-1"></i> New Analysis
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- KPI Summary Cards (4 Clean Columns) -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="saas-card kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start gap-2">
+        <div>
+          <div class="text-muted small fw-semibold">Technical Skills</div>
+          <div class="fs-2 fw-bold mt-1">{{ skills|length }}</div>
+          <div class="text-success" style="font-size: 0.76rem;">{{ verified_skills_count }} verified by quiz</div>
+        </div>
+        <div class="kpi-icon bg-soft-blue"><i class="bi bi-stars"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="saas-card kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start gap-2">
+        <div>
+          <div class="text-muted small fw-semibold">Job Readiness</div>
+          <div class="fs-2 fw-bold mt-1" style="color: var(--purple-600);">{{ analysis.coverage_percentage if analysis else 0 }}%</div>
+          <div class="text-muted" style="font-size: 0.76rem;">
+            {{ analysis.matched_count if analysis else 0 }} matched • {{ analysis.missing_count if analysis else 0 }} missing
+          </div>
+        </div>
+        <div class="kpi-icon bg-soft-purple"><i class="bi bi-award-fill"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="saas-card kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start gap-2">
+        <div>
+          <div class="text-muted small fw-semibold">Assessment Avg</div>
+          <div class="fs-2 fw-bold mt-1 text-primary">
+            {% if assessment_analytics.total_attempts %}{{ assessment_analytics.average_score }}%{% else %}--{% endif %}
+          </div>
+          <div class="text-muted" style="font-size: 0.76rem;">
+            {% if assessment_analytics.total_attempts %}{{ assessment_analytics.total_attempts }} quiz(zes) completed{% else %}Not attempted yet{% endif %}
+          </div>
+        </div>
+        <div class="kpi-icon bg-soft-green"><i class="bi bi-patch-check-fill"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="saas-card kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start gap-2">
+        <div>
+          <div class="text-muted small fw-semibold">Learning Roadmap</div>
+          <div class="fs-2 fw-bold mt-1 text-info">{{ my_roadmap_summary.progress_percentage }}%</div>
+          <div class="text-muted" style="font-size: 0.76rem;">
+            {{ my_roadmap_summary.completed_topics }}/{{ my_roadmap_summary.total_topics }} topics • {{ my_projects_stats.total }} project(s)
+          </div>
+        </div>
+        <div class="kpi-icon bg-soft-yellow"><i class="bi bi-map-fill"></i></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Personalized Profile, Career Path & Branch Skills Row -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="saas-card p-4 h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h6 class="fw-bold mb-0"><i class="bi bi-person-badge text-primary me-1"></i> Student Profile &amp; Career Path</h6>
+            <small class="text-muted">{{ user.email }}</small>
+          </div>
+          <a href="{{ url_for('student_profile') }}" class="btn btn-sm btn-light border">Edit Profile</a>
+        </div>
+
+        <div class="row g-2 small mb-3">
+          <div class="col-6">
+            <div class="p-2 rounded-3 bg-light border">
+              <div class="text-muted" style="font-size: 0.72rem;">Branch &amp; Semester</div>
+              <div class="fw-bold">{{ active_branch.short_label if active_branch else user.branch }} • Sem {{ user.current_semester or 6 }}</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-2 rounded-3 bg-light border">
+              <div class="text-muted" style="font-size: 0.72rem;">College</div>
+              <div class="fw-bold text-truncate" title="{{ user.college or 'Not specified' }}">{{ user.college or 'Not specified' }}</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-2 rounded-3 bg-light border">
+              <div class="text-muted" style="font-size: 0.72rem;">Selected Target Role</div>
+              <div class="fw-bold text-primary">{{ target_role.title if target_role else (analysis.role_title if analysis else 'Not Selected') }}</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-2 rounded-3 bg-light border">
+              <div class="text-muted" style="font-size: 0.72rem;">Recommended Career Path</div>
+              <div class="fw-bold" style="color: var(--purple-600);">{{ recommended_career_path }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <div class="small fw-semibold text-muted mb-1">Career Interests</div>
+          {% if career_interests %}
+            <div class="d-flex flex-wrap gap-1">
+              {% for ci in career_interests %}
+              <span class="badge bg-soft-purple">{{ ci }}</span>
+              {% endfor %}
+            </div>
+          {% else %}
+            <span class="small text-muted">No career interests added yet. <a href="{{ url_for('student_profile') }}">Add interests</a></span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="pt-3 border-top">
+        <div class="d-flex justify-content-between small fw-semibold mb-1">
+          <span>Profile Completion ({{ profile_completion.completed_count }}/{{ profile_completion.total_count }})</span>
+          <span class="text-primary">{{ profile_completion.percentage }}%</span>
+        </div>
+        <div class="progress" style="height: 9px;">
+          <div class="progress-bar" role="progressbar" style="width: {{ profile_completion.percentage }}%; background: linear-gradient(90deg, #0ea5e9, #7c3aed);"></div>
+        </div>
+        {% if profile_completion.missing_fields %}
+        <div class="text-muted mt-1" style="font-size: 0.74rem;">
+          Missing: {{ profile_completion.missing_fields | join(', ') }}
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="saas-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h6 class="fw-bold mb-0"><i class="bi bi-lightbulb text-warning me-1"></i> Recommended Skills to Learn &amp; Branch Matrix</h6>
+          <small class="text-muted">Curated for {{ active_branch.name if active_branch else user.branch }}</small>
+        </div>
+        <a href="{{ url_for('select_roles') }}" class="btn btn-sm btn-outline-primary">Explore Career Paths</a>
+      </div>
+
+      {% if recommended_skills %}
+      <div class="mb-3">
+        <div class="small fw-semibold text-muted mb-2">Priority Skills to Learn Next</div>
+        <div class="d-flex flex-wrap gap-2">
+          {% for rsk in recommended_skills %}
+          <span class="badge rounded-pill bg-soft-red border px-3 py-2" title="{{ rsk.source }}">
+            {{ rsk.skill_name }} <span class="opacity-75 fw-normal">({{ rsk.source }})</span>
+          </span>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+
+      <details class="pt-2 border-top">
+        <summary class="small fw-semibold text-primary" style="cursor: pointer;">
+          <i class="bi bi-grid-3x3-gap me-1"></i> View Full {{ active_branch.short_label if active_branch else user.branch }} Skill Matrix
+        </summary>
+        <div class="row g-2 pt-3">
+          {% for cat_name, cat_items in branch_skills_grouped.items() %}
+          <div class="col-md-6">
+            <div class="p-2 rounded-3 bg-light border h-100">
+              <div class="fw-bold text-uppercase text-muted mb-1" style="font-size: 0.68rem;">{{ cat_name }}</div>
+              <div class="d-flex flex-wrap gap-1">
+                {% for bsk in cat_items %}
+                  {% set owned = bsk.skill_name.lower() in user_skill_names %}
+                  <span class="badge {% if owned %}text-bg-success{% else %}bg-white text-dark border{% endif %}" style="font-size: 0.72rem; font-weight: 500;">
+                    {% if owned %}<i class="bi bi-check2 me-1"></i>{% endif %}{{ bsk.skill_name }}
+                  </span>
+                {% endfor %}
+              </div>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </details>
+    </div>
+  </div>
+</div>
+
+<!-- Recommended Projects & Skill Assessments Row -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="saas-card p-4 h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+          <div>
+            <h6 class="fw-bold mb-0"><i class="bi bi-cpu-fill text-primary me-1"></i> Top Recommended Projects</h6>
+            <small class="text-muted">Matched to your {{ active_branch.short_label if active_branch else user.branch }} skills &amp; gaps</small>
+          </div>
+          <div class="d-flex gap-2">
+            <a href="{{ url_for('my_projects') }}" class="btn btn-sm btn-outline-secondary">My Projects ({{ my_projects_stats.total }})</a>
+            <a href="{{ url_for('projects_catalog') }}" class="btn btn-sm btn-ai-primary">All Projects</a>
+          </div>
+        </div>
+
+        <div class="row g-2">
+          {% for proj in top_projects %}
+          <div class="col-md-4">
+            <div class="p-3 rounded-3 bg-light border h-100 d-flex flex-column justify-content-between">
+              <div>
+                <div class="d-flex justify-content-between align-items-center gap-1 mb-2">
+                  <span class="badge bg-soft-purple">{{ proj.difficulty }}</span>
+                  <span class="badge bg-primary text-white">{{ proj.match_score }}</span>
+                </div>
+                <div class="fw-bold small mb-1">
+                  <a href="{{ url_for('project_detail', identifier=proj.slug) }}" class="text-decoration-none text-dark">{{ proj.title }}</a>
+                </div>
+                <div class="text-muted mb-2" style="font-size: 0.73rem;">
+                  {{ proj.recommendation_reasons[0] if proj.recommendation_reasons else proj.short_description }}
+                </div>
+              </div>
+              <a href="{{ url_for('project_detail', identifier=proj.slug) }}" class="btn btn-sm btn-outline-primary py-1 mt-1" style="font-size: 0.74rem;">View Project</a>
+            </div>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <div class="mt-3 pt-2 border-top d-flex justify-content-between align-items-center small">
+        <span class="text-muted">Adaptive Roadmap: <strong>{{ my_roadmap_summary.completed_topics }}/{{ my_roadmap_summary.total_topics }}</strong> completed ({{ my_roadmap_summary.progress_percentage }}%)</span>
+        <a href="{{ url_for('my_learning_roadmap') }}" class="fw-semibold text-decoration-none">Open Roadmap &rarr;</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="saas-card p-4 h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
+          <div>
+            <h6 class="fw-bold mb-0"><i class="bi bi-patch-check-fill text-success me-1"></i> Skill Verification</h6>
+            <small class="text-muted">Quizzes verify claimed skills</small>
+          </div>
+          <a href="{{ url_for('assessments_home') }}" class="btn btn-sm btn-outline-primary">Take Quiz</a>
+        </div>
+
+        <div class="row g-2">
+          <div class="col-6">
+            <div class="p-3 rounded-3 bg-light border">
+              <div class="small text-muted">Verified Skills</div>
+              <div class="fs-5 fw-bold text-success">{{ verified_skills_count }} / {{ skills|length }}</div>
+            </div>
+          </div>
+          <div class="col-6">
+            <div class="p-3 rounded-3 bg-light border">
+              <div class="small text-muted">Best Quiz Score</div>
+              <div class="fs-5 fw-bold text-primary">
+                {% if assessment_analytics.total_attempts %}{{ assessment_analytics.best_score }}%{% else %}--{% endif %}
+              </div>
+            </div>
+          </div>
+          <div class="col-12">
+            <div class="p-3 rounded-3 bg-light border">
+              <div class="small text-muted">Next Assessment Focus</div>
+              {% if assessment_analytics.topics_to_improve %}
+                <div class="fw-bold text-danger small mt-1">{{ assessment_analytics.topics_to_improve[0].topic_title }} ({{ assessment_analytics.topics_to_improve[0].latest_score }}%)</div>
+              {% elif assessment_analytics.total_attempts %}
+                <div class="fw-bold text-success small mt-1">All assessed topics &ge; 70%</div>
+              {% else %}
+                <div class="fw-bold text-muted small mt-1">Take a technical quiz to verify your skills</div>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-3 pt-2 border-top d-flex justify-content-between align-items-center small">
+        <span class="text-muted">{{ assessment_analytics.total_attempts }} quiz attempt(s)</span>
+        <a href="{{ url_for('assessment_history') }}" class="fw-semibold text-decoration-none">View History &rarr;</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if analysis %}
+<!-- Charts & Learning Progress Row -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="saas-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h6 class="fw-bold mb-0">Skill Match Breakdown</h6>
+          <small class="text-muted">Target: {{ analysis.role_title }}</small>
+        </div>
+        <a href="{{ url_for('analysis_results', analysis_id=analysis.id) }}" class="btn btn-sm btn-light border">Full Report</a>
+      </div>
+      <div style="height: 230px;" class="d-flex justify-content-center">
+        <canvas id="dashboardDoughnut"></canvas>
+      </div>
+      <div class="alert alert-light border small text-muted mt-3 mb-0 py-2">
+        <i class="bi bi-info-circle text-primary me-1"></i>
+        <strong>Note:</strong> This is an estimated skill coverage indicator based on curated role requirements, not a guarantee of employment.
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="saas-card p-4 h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <h6 class="fw-bold mb-0">Readiness by Skill Tier</h6>
+            <small class="text-muted">Essential, Intermediate, and Advanced skill coverage</small>
+          </div>
+          <a href="{{ url_for('progress_tracking') }}" class="btn btn-sm btn-light border">Detailed Analytics</a>
+        </div>
+        <div style="height: 215px;">
+          <canvas id="dashboardTierBar"></canvas>
+        </div>
+      </div>
+
+      {% if progress %}
+      <div class="mt-3 pt-3 border-top">
+        <div class="d-flex justify-content-between small fw-semibold mb-1">
+          <span>Learning Roadmap Progress ({{ progress.completed_tasks }}/{{ progress.total_tasks }} tasks)</span>
+          <span class="text-primary">{{ progress.progress_percentage }}%</span>
+        </div>
+        <div class="progress" style="height: 10px;">
+          <div class="progress-bar" role="progressbar" style="width: {{ progress.progress_percentage }}%; background: linear-gradient(90deg, #0ea5e9, #7c3aed);"></div>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<!-- Recommended Courses & Recent History -->
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="saas-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+          <h6 class="fw-bold mb-0">Top Recommended Courses</h6>
+          <small class="text-muted">Prioritized for your missing &amp; partial skills</small>
+        </div>
+        <a href="{{ url_for('course_recommendations', analysis_id=analysis.id) }}" class="btn btn-sm btn-outline-primary">View All</a>
+      </div>
+      {% if analysis.recommendations %}
+      <div class="list-group list-group-flush">
+        {% for rec in analysis.recommendations[:5] %}
+        <div class="list-group-item px-0 py-3 d-flex justify-content-between align-items-center gap-3">
+          <div>
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+              <span class="badge {% if rec.priority_level == 'High' %}bg-danger{% elif rec.priority_level == 'Medium' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                {{ rec.priority_level }} Priority
+              </span>
+              <span class="fw-bold small">{{ rec.skill_name }}</span>
+              <span class="badge bg-light text-dark border">{{ rec.platform }}</span>
+              <span class="badge {% if rec.pricing == 'Paid' %}bg-soft-yellow{% else %}bg-soft-green{% endif %}">{{ rec.pricing }}</span>
+            </div>
+            <div class="small text-muted">{{ rec.course_title }} • {{ rec.duration }} • {{ rec.level }}</div>
+          </div>
+          <a href="{{ rec.url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-navy flex-shrink-0">
+            Learn <i class="bi bi-box-arrow-up-right ms-1"></i>
+          </a>
+        </div>
+        {% endfor %}
+      </div>
+      {% else %}
+      <p class="text-muted small mb-0">No missing skills found — you already cover all skills for this role!</p>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="saas-card p-4 h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="fw-bold mb-0">Recent Analysis History</h6>
+        <a href="{{ url_for('select_roles') }}" class="btn btn-sm btn-light border">+ Compare Role</a>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Role</th>
+              <th>Coverage</th>
+              <th>Level</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in history %}
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ item.role_title }}</div>
+                <div class="text-muted" style="font-size: 0.72rem;">{{ item.created_at }}</div>
+              </td>
+              <td class="fw-bold">{{ item.coverage_percentage }}%</td>
+              <td><span class="badge bg-primary bg-opacity-10 text-primary">{{ item.readiness_level }}</span></td>
+              <td class="text-end">
+                <a href="{{ url_for('analysis_results', analysis_id=item.id) }}" class="btn btn-sm btn-outline-secondary">Open</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% else %}
+<div class="saas-card p-5 text-center">
+  <i class="bi bi-compass display-4 text-primary"></i>
+  <h4 class="fw-bold mt-3">No Skill Gap Analysis Yet</h4>
+  <p class="text-muted mx-auto" style="max-width: 520px;">
+    Start by uploading your PDF/DOCX resume or adding skills manually, then select one of the 8 target engineering roles.
+  </p>
+  <a href="{{ url_for('upload_resume') }}" class="btn btn-ai-primary">Upload Resume &amp; Start</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if analysis %}
+<script>
+  const dashDoughnut = document.getElementById("dashboardDoughnut");
+  if (dashDoughnut) {
+    new Chart(dashDoughnut, {
+      type: "doughnut",
+      data: {
+        labels: ["Matched", "Partial", "Missing"],
+        datasets: [{
+          data: [{{ analysis.matched_count }}, {{ analysis.partial_count }}, {{ analysis.missing_count }}],
+          backgroundColor: ["#10B981", "#F59E0B", "#EF4444"],
+          borderWidth: 0
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: "66%",
+        plugins: { legend: { position: "bottom" } }
+      }
+    });
+  }
+
+  const dashTierBar = document.getElementById("dashboardTierBar");
+  if (dashTierBar) {
+    new Chart(dashTierBar, {
+      type: "bar",
+      data: {
+        labels: ["Essential", "Intermediate", "Advanced"],
+        datasets: [{
+          label: "Coverage %",
+          data: [
+            {{ analysis.tier_breakdown.get('Essential', {}).get('coverage_percentage', 0) }},
+            {{ analysis.tier_breakdown.get('Intermediate', {}).get('coverage_percentage', 0) }},
+            {{ analysis.tier_breakdown.get('Advanced', {}).get('coverage_percentage', 0) }}
+          ],
+          backgroundColor: ["#0EA5E9", "#7C3AED", "#1E2F5C"],
+          borderRadius: 8
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        scales: { y: { beginAtZero: true, max: 100, ticks: { callback: v => v + "%" } } },
+        plugins: { legend: { display: false } }
+      }
+    });
+  }
+</script>
+{% endif %}
+{% endblock %}

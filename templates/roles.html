@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Target Job Roles — SkillBridge AI{% endblock %}
+{% block page_heading %}Target Job Role &amp; Career Path Selection{% endblock %}
+{% block page_subheading %}Branch-recommended roles for {{ active_branch.short_label if active_branch else user.branch }} appear first — explore any engineering career path{% endblock %}
+
+{% block content %}
+<div class="saas-card p-4 mb-4">
+  <form method="POST" action="{{ url_for('run_analysis') }}" class="row g-3 align-items-end" data-loading-text="Analyzing skill gap...">
+    <div class="col-md-7">
+      <label class="form-label fw-bold">Select Your Target Job Role</label>
+      <select name="role_id" id="roleDropdown" class="form-select form-select-lg" required>
+        {% for role in roles %}
+        <option value="{{ role.id }}" {% if role.id == selected_role_id %}selected{% endif %}>
+          {{ role.title }} — {{ role.category }} ({{ role.skill_count }} skills)
+        </option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-5 d-flex gap-2">
+      <button type="submit" class="btn btn-ai-primary btn-lg flex-grow-1">
+        <i class="bi bi-diagram-3 me-1"></i> Run Skill Gap Analysis
+      </button>
+    </div>
+  </form>
+  <div class="small text-muted mt-2">
+    Evaluating against <strong>{{ skills|length }}</strong> active skill(s) in your profile.
+    <a href="{{ url_for('upload_resume') }}">Edit your skills &rarr;</a>
+  </div>
+</div>
+
+<div class="row g-4">
+  {% for role in roles %}
+  <div class="col-lg-6">
+    <div class="role-select-card p-4 h-100 {% if role.id == selected_role_id %}selected{% endif %}" data-role-id="{{ role.id }}">
+      <div class="d-flex justify-content-between align-items-start gap-3 mb-3">
+        <div class="d-flex align-items-center gap-3">
+          <div class="kpi-icon bg-soft-purple"><i class="bi {{ role.icon }}"></i></div>
+          <div>
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <h5 class="fw-bold mb-0">{{ role.title }}</h5>
+              {% if role.id in branch_role_ids %}
+              <span class="badge bg-soft-blue" style="font-size: 0.7rem;">Recommended for {{ active_branch.short_label if active_branch else 'Branch' }}</span>
+              {% endif %}
+            </div>
+            <div class="small text-muted">{{ role.category }} • ~{{ role.avg_timeline_weeks }} weeks typical prep</div>
+          </div>
+        </div>
+        <form method="POST" action="{{ url_for('run_analysis') }}" data-loading-text="Analyzing...">
+          <input type="hidden" name="role_id" value="{{ role.id }}">
+          <button type="submit" class="btn btn-sm btn-navy">Analyze</button>
+        </form>
+      </div>
+
+      <p class="small text-muted mb-3">{{ role.description }}</p>
+
+      {% for tier_name, badge_cls in [('Essential', 'bg-primary'), ('Intermediate', 'bg-info text-dark'), ('Advanced', 'bg-dark')] %}
+        {% set tier_skills = role.skills | selectattr('tier', 'equalto', tier_name) | list %}
+        {% if tier_skills %}
+        <div class="mb-2">
+          <div class="small fw-bold mb-1" style="font-size: 0.74rem;">
+            <span class="badge {{ badge_cls }} me-1">{{ tier_name }}</span>
+          </div>
+          <div class="d-flex flex-wrap gap-1">
+            {% for sk in tier_skills %}
+              {% set has_skill = sk.skill_name.lower() in user_skill_names %}
+              <span class="badge rounded-pill {% if has_skill %}text-bg-success{% else %}bg-light text-dark border{% endif %}" style="font-weight: 500;">
+                {% if has_skill %}<i class="bi bi-check2 me-1"></i>{% endif %}{{ sk.skill_name }}
+              </span>
+            {% endfor %}
+          </div>
+        </div>
+        {% endif %}
+      {% endfor %}
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  const dropdown = document.getElementById("roleDropdown");
+  const cards = document.querySelectorAll(".role-select-card");
+
+  if (dropdown) {
+    dropdown.addEventListener("change", () => {
+      cards.forEach(c => c.classList.toggle("selected", c.dataset.roleId === dropdown.value));
+    });
+  }
+  cards.forEach(card => {
+    card.addEventListener("click", (e) => {
+      if (e.target.closest("button")) return;
+      if (dropdown) dropdown.value = card.dataset.roleId;
+      cards.forEach(c => c.classList.toggle("selected", c === card));
+    });
+  });
+</script>
+{% endblock %}

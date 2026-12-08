@@ -1,0 +1,154 @@
+{% extends "hr/hr_base.html" %}
+{% block title %}Resume Screening — HR Portal | SkillBridge AI{% endblock %}
+{% block page_heading %}Resume Screening &amp; Candidate Matching{% endblock %}
+{% block page_subheading %}Review candidate skill profiles, match percentages, and manage your shortlist{% endblock %}
+
+{% block content %}
+
+<!-- Job Filter Pills -->
+<div class="saas-card p-3 mb-4">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2">
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <span class="small fw-bold text-muted me-1">Filter by Applied Job:</span>
+      <a href="{{ url_for('hr_screening') }}" class="btn btn-sm {% if selected_job == 'ALL' %}btn-ai-primary{% else %}btn-light border{% endif %}">
+        All Candidates ({{ total_all_candidates }})
+      </a>
+      {% for j in jobs %}
+      <a href="{{ url_for('hr_screening', job=j.title) }}" class="btn btn-sm {% if selected_job|lower == j.title|lower %}btn-ai-primary{% else %}btn-light border{% endif %}">
+        {{ j.title }}
+      </a>
+      {% endfor %}
+    </div>
+    <a href="{{ url_for('hr_shortlisted') }}" class="btn btn-sm btn-outline-success">
+      <i class="bi bi-star-fill me-1"></i> View Shortlisted
+    </a>
+  </div>
+</div>
+
+<!-- Candidate Cards -->
+{% if candidates %}
+<div class="row g-4">
+  {% for c in candidates %}
+  <div class="col-md-6 col-xl-4">
+    <div class="saas-card p-4 h-100 d-flex flex-column justify-content-between {% if c.is_shortlisted %}border-success border-opacity-50{% endif %}">
+      <div>
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <div>
+            <span class="badge bg-soft-purple mb-1">{{ c.job_applied }}</span>
+            {% if c.is_shortlisted %}
+            <span class="badge text-bg-success mb-1 ms-1"><i class="bi bi-check2-circle me-1"></i>Shortlisted</span>
+            {% endif %}
+          </div>
+          <span class="badge {% if c.match_score >= 85 %}text-bg-success{% elif c.match_score >= 70 %}text-bg-primary{% else %}text-bg-warning{% endif %} px-3 py-2 fs-6">
+            {{ c.match_score }}%
+          </span>
+        </div>
+
+        <h5 class="fw-bold mb-1">{{ c.name }}</h5>
+        <div class="small text-muted mb-3">
+          <i class="bi bi-mortarboard me-1 text-primary"></i> {{ c.branch }}
+        </div>
+
+        <!-- Illustrative Skill Match Bar -->
+        <div class="mb-3">
+          <div class="d-flex justify-content-between small fw-semibold mb-1">
+            <span>Skill Match</span>
+            <span>{{ c.match_score }}%</span>
+          </div>
+          <div class="progress" style="height: 8px;">
+            <div class="progress-bar {% if c.match_score >= 85 %}bg-success{% elif c.match_score >= 70 %}bg-primary{% else %}bg-warning{% endif %}"
+                 style="width: {{ c.match_score }}%;"></div>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <div class="text-muted fw-semibold mb-1" style="font-size: 0.72rem;">Technical Skills</div>
+          <div class="d-flex flex-wrap gap-1">
+            {% for sk in c.skills %}
+            <span class="badge bg-light text-dark border" style="font-size: 0.72rem;">{{ sk }}</span>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-top d-flex justify-content-between align-items-center gap-2">
+        <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#candidateModal-{{ c.id }}">
+          <i class="bi bi-person-lines-fill me-1"></i> View Profile
+        </button>
+
+        <form method="POST" action="{{ url_for('hr_toggle_shortlist') }}">
+          <input type="hidden" name="candidate_id" value="{{ c.id }}">
+          <input type="hidden" name="next" value="{{ request.full_path }}">
+          {% if c.is_shortlisted %}
+          <input type="hidden" name="action" value="remove">
+          <button type="submit" class="btn btn-sm btn-outline-danger">
+            <i class="bi bi-x-circle me-1"></i> Remove from Shortlist
+          </button>
+          {% else %}
+          <input type="hidden" name="action" value="shortlist">
+          <button type="submit" class="btn btn-sm btn-ai-primary">
+            <i class="bi bi-star me-1"></i> Shortlist
+          </button>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Illustrative Profile Modal -->
+  <div class="modal fade" id="candidateModal-{{ c.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow">
+        <div class="modal-header text-white" style="background: linear-gradient(120deg, #0b132b, #312e81);">
+          <div>
+            <h5 class="modal-title fw-bold mb-0">{{ c.name }}</h5>
+            <small class="text-info">Applied for {{ c.job_applied }} • Candidate Profile</small>
+          </div>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3 p-3 rounded-3 bg-light border">
+            <div>
+              <div class="small text-muted">Skill Match Score</div>
+              <div class="fs-4 fw-bold text-primary">{{ c.match_score }}%</div>
+            </div>
+            <span class="badge bg-soft-purple">{{ c.job_applied }}</span>
+          </div>
+          <p class="small mb-2"><strong>Branch:</strong> {{ c.branch }} ({{ c.semester }})</p>
+          <p class="small mb-2"><strong>College:</strong> {{ c.college }}</p>
+          <p class="small text-muted mb-3">{{ c.summary }}</p>
+          <div class="small fw-semibold mb-2">Technical Skills</div>
+          <div class="d-flex flex-wrap gap-1">
+            {% for sk in c.skills %}
+            <span class="badge bg-soft-blue px-2 py-1">{{ sk }}</span>
+            {% endfor %}
+          </div>
+        </div>
+        <div class="modal-footer bg-light">
+          <button type="button" class="btn btn-sm btn-secondary" data-bs-dismiss="modal">Close</button>
+          <form method="POST" action="{{ url_for('hr_toggle_shortlist') }}">
+            <input type="hidden" name="candidate_id" value="{{ c.id }}">
+            <input type="hidden" name="next" value="{{ request.full_path }}">
+            {% if c.is_shortlisted %}
+            <input type="hidden" name="action" value="remove">
+            <button type="submit" class="btn btn-sm btn-outline-danger">Remove from Shortlist</button>
+            {% else %}
+            <input type="hidden" name="action" value="shortlist">
+            <button type="submit" class="btn btn-sm btn-ai-primary">Shortlist Candidate</button>
+            {% endif %}
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="saas-card p-5 text-center">
+  <i class="bi bi-people display-5 text-muted"></i>
+  <h5 class="fw-bold mt-3">No Illustrative Candidates Assigned to "{{ selected_job }}" Yet</h5>
+  <p class="small text-muted">Newly posted session jobs start with zero demo applicants, or choose another role filter.</p>
+  <a href="{{ url_for('hr_screening') }}" class="btn btn-ai-primary btn-sm">Show All Demo Candidates</a>
+</div>
+{% endif %}
+{% endblock %}

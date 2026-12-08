@@ -1,0 +1,108 @@
+{% extends "hr/hr_base.html" %}
+{% block title %}Job Vacancies — HR Portal | SkillBridge AI{% endblock %}
+{% block page_heading %}Job Vacancies{% endblock %}
+{% block page_subheading %}Browse open engineering vacancies or post a new job opening{% endblock %}
+
+{% block content %}
+<!-- Post a Job Card -->
+<div class="saas-card p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+      <h5 class="fw-bold mb-0"><i class="bi bi-plus-circle-fill text-primary me-1"></i> Post a Job</h5>
+      <small class="text-muted">Publish a new engineering job vacancy to start reviewing candidates</small>
+    </div>
+  </div>
+
+  <form method="POST" action="{{ url_for('hr_jobs') }}" class="row g-3">
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold mb-1">Job Title *</label>
+      <input type="text" name="job_title" class="form-control form-control-sm" required placeholder="e.g., Embedded Systems Engineer">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold mb-1">Company *</label>
+      <input type="text" name="company" class="form-control form-control-sm" required placeholder="e.g., VoltEdge Robotics (Demo)">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold mb-1">Required Skills (Comma-Separated) *</label>
+      <input type="text" name="required_skills" class="form-control form-control-sm" required placeholder="e.g., Embedded C, RTOS, Git, STM32">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold mb-1">Experience Level</label>
+      <input type="text" name="experience_level" class="form-control form-control-sm" value="0–2 Years (Entry Level)">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold mb-1">Location</label>
+      <input type="text" name="location" class="form-control form-control-sm" value="Bengaluru, India (Hybrid)">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold mb-1">Short Description</label>
+      <input type="text" name="description" class="form-control form-control-sm" placeholder="Brief summary of responsibilities...">
+    </div>
+    <div class="col-md-2 d-flex align-items-end">
+      <button type="submit" class="btn btn-ai-primary btn-sm w-100 py-2">
+        <i class="bi bi-send-check me-1"></i> Post Job
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- Job Cards Grid -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h5 class="fw-bold mb-0">Open Engineering Vacancies ({{ jobs|length }})</h5>
+  <span class="small text-muted">Click <strong>View Candidates</strong> to inspect applicants for any role</span>
+</div>
+
+<div class="row g-4">
+  {% for job in jobs %}
+  <div class="col-md-6">
+    <div class="saas-card saas-card-hover p-4 h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+          <div>
+            <span class="badge bg-soft-purple mb-1">{{ job.company }}</span>
+            {% if job.is_custom %}
+            <span class="badge bg-soft-green mb-1 ms-1">Added in Session</span>
+            {% endif %}
+          </div>
+          <span class="badge bg-soft-blue">{{ candidate_counts.get(job.title, 0) }} Candidate(s)</span>
+        </div>
+
+        <h4 class="fw-bold mb-2">{{ job.title }}</h4>
+        <p class="small text-muted mb-3">{{ job.description }}</p>
+
+        <div class="row g-2 mb-3 small">
+          <div class="col-sm-6">
+            <div class="p-2 rounded-3 bg-light border">
+              <div class="text-muted" style="font-size: 0.72rem;">Experience Level</div>
+              <div class="fw-semibold text-dark"><i class="bi bi-award text-primary me-1"></i>{{ job.experience_level }}</div>
+            </div>
+          </div>
+          <div class="col-sm-6">
+            <div class="p-2 rounded-3 bg-light border">
+              <div class="text-muted" style="font-size: 0.72rem;">Location</div>
+              <div class="fw-semibold text-dark"><i class="bi bi-geo-alt text-danger me-1"></i>{{ job.location }}</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <div class="small fw-semibold text-muted mb-2">Required Skills</div>
+          <div class="d-flex flex-wrap gap-1">
+            {% for sk in job.required_skills %}
+            <span class="badge bg-light text-dark border px-3 py-1">{{ sk }}</span>
+            {% endfor %}
+          </div>
+        </div>
+      </div>
+
+      <div class="pt-3 border-top d-flex justify-content-between align-items-center">
+        <span class="small text-muted"><i class="bi bi-shield-check text-success me-1"></i> Active Vacancy</span>
+        <a href="{{ url_for('hr_screening', job=job.title) }}" class="btn btn-navy btn-sm px-3">
+          <i class="bi bi-people me-1"></i> View Candidates
+        </a>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

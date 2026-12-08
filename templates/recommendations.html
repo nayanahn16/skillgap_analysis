@@ -1,0 +1,114 @@
+{% extends "base.html" %}
+{% block title %}Course Recommendations — SkillBridge AI{% endblock %}
+{% block page_heading %}Personalised Course Recommendations{% endblock %}
+{% block page_subheading %}Curated learning courses mapped directly to your missing and partially matching skills{% endblock %}
+
+{% block content %}
+{% if analysis %}
+<div class="saas-card p-4 mb-4">
+  <div class="row g-3 align-items-center">
+    <div class="col-lg-6">
+      <div class="small text-muted fw-semibold">TARGET ROLE</div>
+      <h4 class="fw-bold mb-1">{{ analysis.role_title }}</h4>
+      <div class="small text-muted">
+        Showing {{ analysis.recommendations|length }} prioritized learning resource(s) for missing &amp; partial skills.
+      </div>
+    </div>
+    <div class="col-lg-6 d-flex flex-wrap justify-content-lg-end gap-2">
+      <div>
+        <label class="form-label small fw-semibold mb-1">Priority</label>
+        <select id="filterPriority" class="form-select form-select-sm">
+          <option value="All">All Priorities</option>
+          <option value="High">High</option>
+          <option value="Medium">Medium</option>
+          <option value="Low">Low</option>
+        </select>
+      </div>
+      <div>
+        <label class="form-label small fw-semibold mb-1">Platform</label>
+        <select id="filterPlatform" class="form-select form-select-sm">
+          <option value="All">All Platforms</option>
+          {% for p in platforms %}
+          <option value="{{ p }}">{{ p }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div>
+        <label class="form-label small fw-semibold mb-1">Cost</label>
+        <select id="filterPricing" class="form-select form-select-sm">
+          <option value="All">Free &amp; Paid</option>
+          <option value="Free">Free / Free Audit</option>
+          <option value="Paid">Paid</option>
+        </select>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if analysis.recommendations %}
+<div class="row g-3">
+  {% for rec in analysis.recommendations %}
+  <div class="col-md-6 col-xl-4 rec-item-row" data-priority="{{ rec.priority_level }}" data-platform="{{ rec.platform }}" data-pricing="{{ rec.pricing or 'Free' }}">
+    <div class="saas-card saas-card-hover p-4 h-100 d-flex flex-column justify-content-between">
+      <div>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-2">
+          <span class="badge {% if rec.gap_status == 'Missing' %}text-bg-danger{% else %}text-bg-warning{% endif %}">
+            {{ rec.gap_status }} Skill
+          </span>
+          <span class="badge {% if rec.priority_level == 'High' %}bg-soft-red{% elif rec.priority_level == 'Medium' %}bg-soft-yellow{% else %}bg-soft-blue{% endif %}">
+            {{ rec.priority_level }} Priority
+          </span>
+        </div>
+
+        <h5 class="fw-bold mb-1">{{ rec.skill_name }}</h5>
+        <p class="small text-muted mb-3">{{ rec.course_title }}</p>
+      </div>
+
+      <div>
+        <div class="d-flex flex-wrap gap-2 mb-3">
+          <span class="badge bg-light text-dark border"><i class="bi bi-bar-chart me-1 text-primary"></i>{{ rec.level }}</span>
+          <span class="badge {% if rec.pricing == 'Paid' %}bg-soft-yellow{% else %}bg-soft-green{% endif %}">
+            <i class="bi bi-tag me-1"></i>{{ rec.pricing or 'Free' }}
+          </span>
+        </div>
+
+        <div class="d-flex justify-content-between align-items-center small text-muted border-top pt-3 mb-3">
+          <span><i class="bi bi-building me-1 text-primary"></i> <strong>{{ rec.platform }}</strong></span>
+          <span><i class="bi bi-clock me-1 text-primary"></i> {{ rec.duration }}</span>
+        </div>
+
+        <div class="d-flex gap-2">
+          <a href="{{ rec.url }}" target="_blank" rel="noopener noreferrer" class="btn btn-ai-primary btn-sm flex-grow-1">
+            {% if rec.is_verified_url %}Open Course{% else %}Search {{ rec.platform }}{% endif %}
+            <i class="bi bi-box-arrow-up-right ms-1"></i>
+          </a>
+          {% if rec.alternative_url %}
+          <a href="{{ rec.alternative_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-secondary btn-sm" title="Alternative resource on {{ rec.alternative_platform }}">
+            Alt: {{ rec.alternative_platform }}
+          </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+<div id="emptyCourseFilterMsg" class="saas-card p-4 text-center mt-3 d-none">
+  <p class="text-muted small mb-0">No courses match the selected filters. Try resetting Priority, Platform, or Cost.</p>
+</div>
+{% else %}
+<div class="saas-card p-5 text-center">
+  <i class="bi bi-check-circle-fill display-4 text-success"></i>
+  <h4 class="fw-bold mt-3">No Missing Skills to Recommend!</h4>
+  <p class="text-muted">You already match all required skills for {{ analysis.role_title }}. Try checking your Learning Roadmap for interview prep!</p>
+  <a href="{{ url_for('learning_roadmap', analysis_id=analysis.id) }}" class="btn btn-ai-primary">View Learning Roadmap</a>
+</div>
+{% endif %}
+{% else %}
+<div class="saas-card p-5 text-center">
+  <h4 class="fw-bold">Run an Analysis First</h4>
+  <p class="text-muted">Select a target job role to generate personalized course recommendations.</p>
+  <a href="{{ url_for('select_roles') }}" class="btn btn-ai-primary">Choose Job Role</a>
+</div>
+{% endif %}
+{% endblock %}

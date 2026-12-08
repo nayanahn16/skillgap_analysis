@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+{% block title %}My Projects Tracker — SkillBridge AI{% endblock %}
+{% block page_heading %}My Projects Tracker{% endblock %}
+{% block page_subheading %}Manage your saved recommended projects and custom engineering builds for {{ user.name }}{% endblock %}
+
+{% block content %}
+<!-- KPI Strip -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-3">
+    <div class="saas-card kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted small fw-semibold">Total Saved</div>
+          <div class="fs-2 fw-bold mt-1">{{ stats.total }}</div>
+          <div class="small text-muted">{{ stats.not_started }} not started</div>
+        </div>
+        <div class="kpi-icon bg-soft-blue"><i class="bi bi-folder2-open"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="saas-card kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted small fw-semibold">In Progress</div>
+          <div class="fs-2 fw-bold mt-1 text-warning">{{ stats.in_progress }}</div>
+          <div class="small text-muted">Active builds</div>
+        </div>
+        <div class="kpi-icon bg-soft-yellow"><i class="bi bi-hammer"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="saas-card kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted small fw-semibold">Completed</div>
+          <div class="fs-2 fw-bold mt-1 text-success">{{ stats.completed }}</div>
+          <div class="small text-muted">Portfolio ready</div>
+        </div>
+        <div class="kpi-icon bg-soft-green"><i class="bi bi-check2-circle"></i></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-3">
+    <div class="saas-card kpi-card h-100">
+      <div class="d-flex justify-content-between align-items-start">
+        <div>
+          <div class="text-muted small fw-semibold">Completion %</div>
+          <div class="fs-2 fw-bold mt-1 text-primary">{{ stats.completion_percentage }}%</div>
+          <div class="progress mt-2" style="height: 6px; width: 110px;">
+            <div class="progress-bar bg-success" style="width: {{ stats.completion_percentage }}%;"></div>
+          </div>
+        </div>
+        <div class="kpi-icon bg-soft-purple"><i class="bi bi-bar-chart-line"></i></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Add Custom Project Card -->
+<div class="saas-card p-4 mb-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <h5 class="fw-bold mb-0"><i class="bi bi-plus-circle-fill text-primary me-1"></i> Add Custom Project</h5>
+      <small class="text-muted">Log an academic mini-project, capstone, hackathon build, or self-driven project</small>
+    </div>
+    <a href="{{ url_for('projects_catalog') }}" class="btn btn-sm btn-outline-primary">
+      <i class="bi bi-compass me-1"></i> Browse Recommended Projects
+    </a>
+  </div>
+
+  <form method="POST" action="{{ url_for('add_custom_my_project') }}" class="row g-3">
+    <div class="col-md-5">
+      <label class="form-label small fw-semibold mb-1">Project Title *</label>
+      <input type="text" name="title" class="form-control form-control-sm" required placeholder="e.g., Smart Solar Microgrid Monitor">
+    </div>
+    <div class="col-md-3">
+      <label class="form-label small fw-semibold mb-1">Branch</label>
+      <select name="branch_code" class="form-select form-select-sm">
+        {% for b in branches %}
+        <option value="{{ b.code }}" {% if active_branch and active_branch.code == b.code %}selected{% endif %}>{{ b.short_label }} — {{ b.name }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold mb-1">Difficulty</label>
+      <select name="difficulty" class="form-select form-select-sm">
+        {% for d in valid_difficulties %}
+        <option value="{{ d }}" {% if d == 'Intermediate' %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label small fw-semibold mb-1">Initial Status</label>
+      <select name="status" class="form-select form-select-sm">
+        {% for s in valid_statuses %}
+        <option value="{{ s }}">{{ s }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold mb-1">Technologies Used</label>
+      <input type="text" name="technologies_used" class="form-control form-control-sm" placeholder="Python, Flask, PostgreSQL, Arduino...">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold mb-1">GitHub URL (Optional)</label>
+      <input type="url" name="github_url" class="form-control form-control-sm" placeholder="https://github.com/username/repo">
+    </div>
+    <div class="col-md-4">
+      <label class="form-label small fw-semibold mb-1">Notes / Progress Summary</label>
+      <input type="text" name="notes" class="form-control form-control-sm" placeholder="Key milestones, hardware/dataset notes...">
+    </div>
+    <div class="col-12 d-flex justify-content-end">
+      <button type="submit" class="btn btn-ai-primary btn-sm px-4">
+        <i class="bi bi-plus-lg me-1"></i> Add Project
+      </button>
+    </div>
+  </form>
+</div>
+
+<!-- Saved & Tracked Projects -->
+<h5 class="fw-bold mb-3">Saved &amp; Custom Projects ({{ projects|length }})</h5>
+
+{% if projects %}
+<div class="row g-3">
+  {% for p in projects %}
+  <div class="col-12">
+    <div class="saas-card p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+        <div>
+          <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+            <span class="badge bg-soft-purple">{{ p.branch_code }}</span>
+            <span class="badge {% if p.difficulty == 'Beginner' %}bg-soft-green{% elif p.difficulty == 'Intermediate' %}bg-soft-yellow{% else %}bg-soft-red{% endif %}">
+              {{ p.difficulty }}
+            </span>
+            <span class="badge {% if p.status == 'Completed' %}text-bg-success{% elif p.status == 'In Progress' %}text-bg-warning{% else %}bg-secondary{% endif %}">
+              {{ p.status }}
+            </span>
+            {% if p.catalog_project_id %}
+            <span class="badge bg-soft-blue">Catalog Recommendation</span>
+            {% else %}
+            <span class="badge bg-light text-dark border">Custom Project</span>
+            {% endif %}
+          </div>
+          <h5 class="fw-bold mb-1">
+            {% if p.catalog_slug %}
+            <a href="{{ url_for('project_detail', identifier=p.catalog_slug) }}" class="text-decoration-none text-dark">{{ p.title }}</a>
+            {% else %}
+            {{ p.title }}
+            {% endif %}
+          </h5>
+          {% if p.description %}
+          <p class="small text-muted mb-1">{{ p.description }}</p>
+          {% endif %}
+          <div class="text-muted" style="font-size: 0.74rem;">
+            Added: {{ p.created_at }}
+            {% if p.started_at %} • Started: {{ p.started_at }}{% endif %}
+            {% if p.completed_at %} • <span class="text-success fw-semibold">Completed: {{ p.completed_at }}</span>{% endif %}
+          </div>
+        </div>
+
+        <div class="d-flex gap-2">
+          {% if p.github_url %}
+          <a href="{{ p.github_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-outline-dark">
+            <i class="bi bi-github me-1"></i> GitHub Repo
+          </a>
+          {% endif %}
+          <form method="POST" action="{{ url_for('delete_my_project', project_id=p.id) }}" onsubmit="return confirm('Remove this project from your tracker?');">
+            <button type="submit" class="btn btn-sm btn-outline-danger" title="Delete project">
+              <i class="bi bi-trash"></i>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <form method="POST" action="{{ url_for('update_my_project', project_id=p.id) }}" class="row g-2 align-items-end pt-3 border-top">
+        <div class="col-md-2">
+          <label class="form-label small fw-semibold mb-1">Status</label>
+          <select name="status" class="form-select form-select-sm">
+            {% for st in valid_statuses %}
+            <option value="{{ st }}" {% if p.status == st %}selected{% endif %}>{{ st }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold mb-1">Technologies Used</label>
+          <input type="text" name="technologies_used" value="{{ p.technologies_used }}" class="form-control form-control-sm">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold mb-1">GitHub URL</label>
+          <input type="url" name="github_url" value="{{ p.github_url }}" class="form-control form-control-sm" placeholder="https://github.com/user/repo">
+        </div>
+        <div class="col-md-3">
+          <label class="form-label small fw-semibold mb-1">Notes</label>
+          <input type="text" name="notes" value="{{ p.notes }}" class="form-control form-control-sm" placeholder="Milestone or progress notes...">
+        </div>
+        <div class="col-md-1 d-grid">
+          <button type="submit" class="btn btn-sm btn-navy">Save</button>
+        </div>
+      </form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% else %}
+<div class="saas-card p-5 text-center">
+  <i class="bi bi-folder-plus display-4 text-primary"></i>
+  <h5 class="fw-bold mt-3">No Projects Saved Yet</h5>
+  <p class="text-muted small mx-auto" style="max-width: 480px;">
+    Save personalized recommendations from the Project Picks catalog or add your own custom engineering project above.
+  </p>
+  <a href="{{ url_for('projects_catalog') }}" class="btn btn-ai-primary btn-sm">Explore Recommended Projects</a>
+</div>
+{% endif %}
+{% endblock %}
